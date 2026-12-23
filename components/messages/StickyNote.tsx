@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import { excerpt } from "@/lib/excerpt";
+import { formatViDate } from "@/lib/format-date";
 import type { Message } from "@/lib/models/messages";
 import { noteStyle } from "@/lib/noteStyle";
 import { fmt, type UiTexts } from "@/lib/ui-texts";
@@ -22,6 +23,7 @@ export function StickyNote({
   const { tint, rotation } = noteStyle(message.id);
   const [imageFailed, setImageFailed] = useState(false);
   const preview = excerpt(message.content);
+  const date = formatViDate(message.created_at);
 
   return (
     <li
@@ -53,6 +55,11 @@ export function StickyNote({
           <span className={styles.rule} aria-hidden="true" />
           <span className={styles.noteName}>{message.name}</span>
           <span className={styles.noteDivision}>{message.division}</span>
+          {date ? (
+            <time className={styles.noteDate} dateTime={message.created_at}>
+              {date}
+            </time>
+          ) : null}
         </span>
       </button>
     </li>

@@ -2,6 +2,7 @@
 
 import { useImperativeHandle, useRef, useState, type CSSProperties, type Ref } from "react";
 import { Markdown } from "@/components/Markdown";
+import { formatViDate } from "@/lib/format-date";
 import type { Message } from "@/lib/models/messages";
 import { noteStyle } from "@/lib/noteStyle";
 import { fmt, type UiTexts } from "@/lib/ui-texts";
@@ -32,6 +33,7 @@ export function MessageViewDialog({ ref, texts }: { ref: Ref<MessageViewDialogHa
   }));
 
   const style = message ? noteStyle(message.id) : null;
+  const date = formatViDate(message?.created_at);
 
   return (
     <dialog
@@ -83,6 +85,11 @@ export function MessageViewDialog({ ref, texts }: { ref: Ref<MessageViewDialogHa
                 {message.name}
               </h2>
               <p className={styles.noteDivision}>{message.division}</p>
+              {date ? (
+                <time className={styles.noteDate} dateTime={message.created_at}>
+                  {date}
+                </time>
+              ) : null}
             </footer>
           </div>
         </article>
