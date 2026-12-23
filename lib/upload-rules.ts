@@ -1,8 +1,11 @@
 // Upload rules shared by the browser (pre-checks, resizing) and the server (authoritative).
 // Pure module: no server-only imports.
 
-/** Largest file the upload endpoint accepts (after any client-side resizing). */
-export const UPLOAD_MAX_BYTES = 8 * 1024 * 1024;
+/**
+ * Largest file the upload endpoint accepts (after any client-side resizing).
+ * Kept under Vercel Functions' 4.5 MB request-body limit (multipart overhead included).
+ */
+export const UPLOAD_MAX_BYTES = 4 * 1024 * 1024;
 export const UPLOAD_MAX_MB = UPLOAD_MAX_BYTES / (1024 * 1024);
 
 /** Longest side, in pixels, that photos are scaled down to in the browser before upload. */

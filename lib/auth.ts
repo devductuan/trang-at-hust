@@ -14,6 +14,10 @@ let warned = false;
 export function getSecret(): string {
   const secret = process.env.SESSION_SECRET?.trim();
   if (secret) return secret;
+  // Without a real secret anyone could forge an admin cookie: refuse to run that way in production.
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_INSECURE_SESSION_SECRET !== "1") {
+    throw new Error("SESSION_SECRET is not set. Set a long random value in the environment (e.g. Vercel project settings).");
+  }
   if (!warned) {
     console.warn("[auth] SESSION_SECRET is not set; using an insecure development fallback.");
     warned = true;

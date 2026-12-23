@@ -17,7 +17,9 @@ export async function GET(_request: Request, ctx: RouteContext<"/media/[...key]"
 
   const headers = new Headers({
     "Content-Type": object.ContentType ?? "application/octet-stream",
-    "Cache-Control": "public, max-age=31536000, immutable",
+    // Browsers keep images for a year (keys are unique). Shared caches such as Vercel's CDN keep
+    // them for a day, so a deleted image stops being served from the CDN within 24 hours.
+    "Cache-Control": "public, max-age=31536000, s-maxage=86400, immutable",
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
   });
