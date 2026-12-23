@@ -1,0 +1,28 @@
+services:
+  dynamodb-local:
+    image: amazon/dynamodb-local:latest
+    container_name: trang-at-hust-dynamodb
+    command: "-jar DynamoDBLocal.jar -sharedDb -dbPath /home/dynamodblocal/data"
+    ports:
+      - "8000:8000"
+    volumes:
+      - dynamodb-data:/home/dynamodblocal/data
+    working_dir: /home/dynamodblocal
+    user: root
+
+  # Local S3 emulator for image uploads (S3_ENDPOINT=http://localhost:9090; any credentials work).
+  s3-local:
+    image: adobe/s3mock:latest
+    container_name: trang-at-hust-s3
+    user: root
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /data
+      COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: "true"
+    ports:
+      - "9090:9090"
+    volumes:
+      - s3-data:/data
+
+volumes:
+  dynamodb-data:
+  s3-data:

@@ -1,0 +1,552 @@
+/* Page heading ------------------------------------------------------------ */
+
+.headingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.heading {
+  margin-bottom: 0;
+}
+
+.inlineCta {
+  display: none; /* phones use the floating button */
+}
+
+.toast {
+  min-height: 1.5em;
+  margin: 0 0 var(--space-4);
+  color: var(--success);
+  font-size: var(--step--1);
+  letter-spacing: 0.02em;
+}
+
+.toast:empty {
+  margin: 0;
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.empty p {
+  margin: 0;
+}
+
+/* Board ------------------------------------------------------------------- */
+
+.board {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: start; /* notes keep their natural height */
+  gap: var(--space-6) var(--space-5);
+  margin: 0;
+  /* Room so the floating CTA never covers the last note on phones. */
+  padding: var(--space-3) var(--space-1) 96px;
+  list-style: none;
+}
+
+/* Note -------------------------------------------------------------------- */
+
+.note {
+  --note-bg: var(--note-pearl);
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  background: var(--note-bg);
+  border: 1px solid var(--hairline);
+  border-radius: 4px 4px 18px 4px; /* a softly curled corner */
+  box-shadow: var(--shadow-soft);
+  transform: rotate(var(--note-rotation, 0deg));
+  overflow-wrap: anywhere;
+}
+
+.note[data-tint="pearl"] {
+  --note-bg: var(--note-pearl);
+}
+.note[data-tint="ivory"] {
+  --note-bg: var(--note-ivory);
+}
+.note[data-tint="blush"] {
+  --note-bg: var(--note-blush);
+}
+.note[data-tint="mist"] {
+  --note-bg: var(--note-mist);
+}
+.note[data-tint="champagne"] {
+  --note-bg: var(--note-champagne);
+  border-color: rgb(184 151 90 / 0.35);
+}
+
+/* Translucent "tape" holding the note to the board. */
+.tape {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 72px;
+  height: 20px;
+  transform: translateX(-50%) rotate(-2deg);
+  background: rgb(255 255 255 / 0.75);
+  border: 1px solid rgb(236 231 224 / 0.9);
+  box-shadow: 0 1px 2px rgb(43 43 46 / 0.05);
+}
+
+/* Whole note is one button that opens the full message. */
+.noteOpen {
+  display: block;
+  width: 100%;
+  padding: var(--space-6) var(--space-5) var(--space-5);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.noteOpen:focus-visible {
+  outline: 2px solid var(--gold-strong);
+  outline-offset: 4px;
+}
+
+.noteThumb {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  margin-bottom: var(--space-4);
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+
+/* Truncated preview (already cut to ~160 chars; the clamp is a visual safety net). */
+.noteExcerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+  overflow: hidden;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--ink);
+}
+
+.readMore {
+  display: inline-block;
+  margin-top: var(--space-2);
+  font-size: var(--step--1);
+  letter-spacing: 0.06em;
+  color: var(--gold-strong);
+}
+
+.noteFooter {
+  display: block;
+  margin-top: var(--space-4);
+}
+
+.iconBtn svg {
+  width: 18px;
+  height: 18px;
+}
+
+
+.rule {
+  display: block;
+  width: 2rem;
+  height: 1px;
+  margin-bottom: var(--space-2);
+  background: var(--gold);
+}
+
+.noteName {
+  display: block;
+  margin: 0;
+  font-family: var(--font-serif-stack);
+  font-weight: 600;
+  font-size: 1.2rem;
+  line-height: 1.3;
+}
+
+.noteDivision {
+  display: block;
+  margin: 0;
+  font-size: var(--step--1);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .note {
+    transition: transform 250ms ease, box-shadow 250ms ease;
+  }
+  .note:hover,
+  .note:focus-within {
+    transform: rotate(0deg) translateY(-3px);
+    box-shadow: var(--shadow-lift);
+  }
+  .noteNew {
+    animation: note-in 450ms ease-out both;
+  }
+  @keyframes note-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.98);
+    }
+  }
+}
+
+/* Floating CTA (phones) --------------------------------------------------- */
+
+.fab {
+  position: fixed;
+  right: calc(var(--gutter) + env(safe-area-inset-right));
+  bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
+  z-index: 20;
+  min-height: 56px;
+  padding: 0 var(--space-5);
+  font-size: 1rem;
+  box-shadow: var(--shadow-lift);
+}
+
+.fab > span:first-child {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+/* Honeypot ---------------------------------------------------------------- */
+
+.honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* Dialog: full-screen sheet on phones, centered card from 640px ------------ */
+
+.dialog {
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+
+.dialog::backdrop {
+  background: rgb(255 255 255 / 0.7);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.dialogForm {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.dialogHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--gutter);
+  padding-top: calc(var(--space-3) + env(safe-area-inset-top));
+  border-bottom: 1px solid var(--hairline);
+}
+
+.dialogTitle {
+  margin: 0;
+  font-size: var(--step-1);
+}
+
+.closeBtn {
+  padding: 0;
+  font-size: 1.1rem;
+}
+
+.dialogBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-5) var(--gutter) var(--space-3);
+}
+
+.dialogBody :global(.notice) {
+  margin-bottom: var(--space-4);
+}
+
+.dialogFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--gutter);
+  padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--hairline);
+  background: var(--bg);
+}
+
+.dialogFooter :global(.btn) {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open] {
+    animation: dialog-in 250ms ease-out both;
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+}
+
+/* Full-message dialog: a large sticky note floating over a frosted backdrop --- */
+
+.viewDialog {
+  width: calc(100% - 2 * var(--gutter));
+  max-width: 40rem;
+  max-height: calc(100dvh - 2 * var(--space-5));
+  margin: auto;
+  padding: var(--space-4) 0; /* room for the tape and tilt */
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  overscroll-behavior: contain;
+}
+
+.viewDialog::backdrop {
+  background: rgb(255 255 255 / 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.noteLarge {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 2 * var(--space-5) - 2 * var(--space-4));
+  box-shadow: var(--shadow-lift);
+}
+
+.viewActions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+}
+
+.iconBtn {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.6);
+  color: var(--ink-muted);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.iconBtn:hover {
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.95);
+}
+
+.iconBtnDanger:hover {
+  color: var(--danger);
+}
+
+.iconBtn:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+/* Inline edit: fields sit directly on the note, keeping its paper look. */
+.editForm {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.editForm .viewBody {
+  padding-top: var(--space-7);
+}
+
+.editInput {
+  background: rgb(255 255 255 / 0.7) !important;
+}
+
+.editRow {
+  display: grid;
+  gap: 0 var(--space-4);
+}
+
+.editActions {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  border-top: 1px solid rgb(43 43 46 / 0.08);
+}
+
+.editActions :global(.btn) {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.viewBody {
+  overflow-y: auto;
+  padding: var(--space-7) var(--space-5) var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+.viewImage {
+  width: 100%;
+  max-height: 55dvh;
+  object-fit: contain;
+  margin-bottom: var(--space-4);
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.5);
+}
+
+.viewContent {
+  font-size: 1.05rem;
+  line-height: 1.75;
+}
+
+/* Confirmation dialog ------------------------------------------------------- */
+
+.confirmDialog {
+  width: calc(100% - 2 * var(--gutter));
+  max-width: 26rem;
+  margin: auto;
+  padding: var(--space-5);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: var(--shadow-lift);
+}
+
+.confirmDialog::backdrop {
+  background: rgb(255 255 255 / 0.6);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.confirmTitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--step-1);
+}
+
+.confirmBody {
+  margin: 0 0 var(--space-5);
+  color: var(--ink-muted);
+}
+
+.confirmDialog :global(.notice) {
+  margin-bottom: var(--space-4);
+}
+
+.confirmActions {
+  display: flex;
+  flex-direction: column-reverse; /* primary action on top for thumbs */
+  gap: var(--space-3);
+}
+
+.btnDanger {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.btnDanger:hover {
+  background: #8a3131;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .viewDialog[open],
+  .confirmDialog[open] {
+    animation: dialog-in 250ms ease-out both;
+  }
+}
+
+/* Breakpoints --------------------------------------------------------------- */
+
+@media (min-width: 640px) {
+  .board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-bottom: var(--space-4);
+  }
+  .inlineCta {
+    display: inline-flex;
+  }
+  .fab {
+    display: none;
+  }
+  .dialog {
+    width: min(32rem, calc(100% - 2 * var(--gutter)));
+    height: fit-content; /* `auto` stretches a fixed, inset:0 modal to the full viewport */
+    max-height: calc(100dvh - 4rem);
+    margin: auto;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lift);
+  }
+  .dialogHeader,
+  .dialogBody,
+  .dialogFooter {
+    padding-inline: var(--space-6);
+  }
+  .dialogFooter :global(.btn) {
+    flex: none;
+  }
+  .viewBody {
+    padding: var(--space-7) var(--space-7) var(--space-6);
+  }
+  .editRow {
+    grid-template-columns: 1fr 1fr;
+  }
+  .editActions {
+    justify-content: flex-end;
+    padding-inline: var(--space-7);
+  }
+  .editActions :global(.btn) {
+    flex: none;
+  }
+  .confirmActions {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+}
+
+@media (min-width: 1024px) {
+  .board {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-7) var(--space-6);
+  }
+}
+
+@media (min-width: 1280px) {
+  .board {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

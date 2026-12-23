@@ -1,0 +1,87 @@
+.main {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: var(--space-8);
+}
+
+/* Soft "halo" glow behind the hero and title. */
+.main::before {
+  content: "";
+  position: absolute;
+  inset: -20% -30% auto;
+  height: 90%;
+  background: radial-gradient(ellipse at 50% 30%, #ffffff 0%, var(--surface) 45%, rgb(250 248 245 / 0) 75%);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-6);
+  padding-top: var(--space-5);
+}
+
+/* Full-bleed hero on phones: cancel the container gutter. */
+.heroWrap {
+  margin: 0 calc(-1 * var(--gutter));
+}
+
+.hero {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  background: var(--surface-2);
+}
+
+.intro {
+  max-width: 38rem;
+}
+
+.title {
+  margin-bottom: 0;
+}
+
+.introText {
+  font-size: var(--step-0);
+  color: var(--ink);
+}
+
+.cta {
+  margin-top: var(--space-6);
+}
+
+@media (min-width: 640px) {
+  .grid {
+    padding-top: var(--space-7);
+  }
+  .heroWrap {
+    margin: 0;
+  }
+  .hero {
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lift);
+    aspect-ratio: 16 / 9;
+  }
+}
+
+@media (min-width: 1024px) {
+  .withHero {
+    grid-template-columns: 1.1fr 1fr;
+    align-items: center;
+    gap: var(--space-8);
+  }
+  .withHero .hero {
+    aspect-ratio: 4 / 3;
+  }
+  .withHero .intro {
+    order: -1;
+  }
+  .grid:not(.withHero) {
+    justify-items: center;
+    text-align: center;
+  }
+  .grid:not(.withHero) :global(.gold-rule) {
+    margin-inline: auto;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+}

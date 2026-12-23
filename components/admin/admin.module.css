@@ -1,0 +1,123 @@
+.shell {
+  min-height: 100dvh;
+  background: var(--surface);
+  padding: var(--space-6) 0 var(--space-8);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.brand {
+  font-family: var(--font-serif-stack);
+  font-size: var(--step-1);
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.card {
+  max-width: 40rem;
+  margin-inline: auto;
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
+  padding: var(--space-5);
+}
+
+.card :global(.notice) {
+  margin-bottom: var(--space-4);
+}
+
+.title {
+  font-size: var(--step-2);
+  margin-bottom: 0;
+}
+
+.loginWrap {
+  min-height: 80dvh;
+  display: grid;
+  place-items: center;
+}
+
+.loginWrap .card {
+  width: 100%;
+  max-width: 24rem;
+}
+
+@media (min-width: 640px) {
+  .card {
+    padding: var(--space-6) var(--space-7);
+  }
+}
+
+/* UI-text groups ------------------------------------------------------------ */
+
+.sectionTitle {
+  margin: var(--space-7) 0 var(--space-2);
+  font-size: var(--step-1);
+}
+
+.group {
+  margin-top: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.groupSummary {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.group[open] .groupSummary {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.groupBody {
+  padding: var(--space-4);
+  background: var(--bg);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+/* Keep the save button reachable on long forms. */
+.saveBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  position: sticky;
+  bottom: 0;
+  margin: var(--space-5) calc(-1 * var(--space-5)) calc(-1 * var(--space-5));
+  padding: var(--space-4) var(--space-5);
+  background: rgb(255 255 255 / 0.92);
+  backdrop-filter: blur(6px);
+  border-top: 1px solid var(--hairline);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+@media (min-width: 640px) {
+  .saveBar {
+    margin-inline: calc(-1 * var(--space-7));
+    margin-bottom: calc(-1 * var(--space-6));
+    padding-inline: var(--space-7);
+  }
+}
+
+.saveStatus {
+  font-size: var(--step--1);
+  color: var(--success, #3f6b4a);
+}
+
+.saveStatusError {
+  color: var(--danger);
+}

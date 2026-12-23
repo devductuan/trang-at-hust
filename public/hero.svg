@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="t">
+  <title id="t">Vầng hào quang trắng dịu cùng đôi cánh lông vũ mềm mại</title>
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="42%" r="65%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.45" stop-color="#fbf8f3"/>
+      <stop offset="1" stop-color="#f1eadf"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#b8975a" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#b8975a"/>
+      <stop offset="1" stop-color="#b8975a" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="soft" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="800" fill="url(#glow)"/>
+  <circle cx="600" cy="330" r="260" fill="url(#soft)"/>
+
+  <!-- halo -->
+  <ellipse cx="600" cy="230" rx="120" ry="26" fill="none" stroke="url(#gold)" stroke-width="2"/>
+  <ellipse cx="600" cy="230" rx="140" ry="32" fill="none" stroke="#b8975a" stroke-opacity="0.18" stroke-width="1"/>
+
+  <!-- left wing -->
+  <g fill="none" stroke="#c9b48a" stroke-opacity="0.55" stroke-linecap="round">
+    <path d="M560 400 C 470 330, 360 300, 230 320" stroke-width="1.6"/>
+    <path d="M560 420 C 460 370, 350 360, 250 390" stroke-width="1.4"/>
+    <path d="M560 440 C 470 410, 380 420, 280 460" stroke-width="1.2"/>
+    <path d="M560 460 C 480 450, 410 470, 320 520" stroke-width="1"/>
+    <path d="M560 480 C 500 485, 450 510, 380 565" stroke-width="0.8"/>
+  </g>
+  <!-- right wing -->
+  <g fill="none" stroke="#c9b48a" stroke-opacity="0.55" stroke-linecap="round">
+    <path d="M640 400 C 730 330, 840 300, 970 320" stroke-width="1.6"/>
+    <path d="M640 420 C 740 370, 850 360, 950 390" stroke-width="1.4"/>
+    <path d="M640 440 C 730 410, 820 420, 920 460" stroke-width="1.2"/>
+    <path d="M640 460 C 720 450, 790 470, 880 520" stroke-width="1"/>
+    <path d="M640 480 C 700 485, 750 510, 820 565" stroke-width="0.8"/>
+  </g>
+
+  <!-- sparkles -->
+  <g fill="#b8975a" fill-opacity="0.45">
+    <circle cx="380" cy="210" r="2.5"/>
+    <circle cx="840" cy="180" r="2"/>
+    <circle cx="930" cy="610" r="2.5"/>
+    <circle cx="260" cy="590" r="2"/>
+    <circle cx="700" cy="640" r="1.6"/>
+    <circle cx="480" cy="140" r="1.6"/>
+  </g>
+  <rect x="520" y="700" width="160" height="1" fill="url(#gold)"/>
+</svg>

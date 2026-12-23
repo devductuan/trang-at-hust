@@ -1,0 +1,37 @@
+{
+  "name": "trang-at-hust",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "db:create": "node scripts/create-table.mjs",
+    "db:seed": "node scripts/seed.mjs",
+    "db:setup": "npm run db:create && npm run db:seed",
+    "s3:create": "node scripts/create-bucket.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "3.1196.0",
+    "@aws-sdk/client-s3": "3.1196.0",
+    "@aws-sdk/lib-dynamodb": "3.1196.0",
+    "dotenv": "18.0.10",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "aws-sdk-client-mock": "4.1.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
