@@ -11,7 +11,6 @@ import {
 } from "react";
 import { createMessage, type PostMessageState } from "@/app/(public)/messages/actions";
 import { ImageField } from "@/components/ImageField";
-import type { Message } from "@/lib/models/messages";
 import { fmt, type UiTexts } from "@/lib/ui-texts";
 import { HONEYPOT_FIELD, LIMITS, validateMessage, type FieldErrors, type MessageField } from "@/lib/validation";
 import styles from "./messages.module.css";
@@ -29,7 +28,7 @@ export function PostMessageDialog({
 }: {
   ref: Ref<PostMessageDialogHandle>;
   texts: UiTexts;
-  onPosted: (message: Message | null) => void;
+  onPosted: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -65,7 +64,7 @@ export function PostMessageDialog({
       formRef.current?.reset();
       setContentLength(0);
       dialogRef.current?.close();
-      onPosted(state.message);
+      onPosted();
     } else if (state.fieldErrors) {
       focusFirstError(state.fieldErrors);
     }

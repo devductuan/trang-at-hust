@@ -1,14 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Message } from "@/lib/models/messages";
 import type { UiTexts } from "@/lib/ui-texts";
-import { ConfirmDeleteDialog, type ConfirmDeleteDialogHandle } from "./ConfirmDeleteDialog";
 import { MessageViewDialog, type MessageViewDialogHandle } from "./MessageViewDialog";
 import { PostMessageDialog, type PostMessageDialogHandle } from "./PostMessageDialog";
 import { StickyNote } from "./StickyNote";
 import styles from "./messages.module.css";
 
+/** Public board: published messages only. New submissions wait for admin review. */
 export function MessageBoard({
   initialMessages,
   loadError,
@@ -18,68 +18,28 @@ export function MessageBoard({
   loadError: boolean;
   texts: UiTexts;
 }) {
-  // Notes posted / deleted in this tab, applied instantly on top of server data.
-  const [posted, setPosted] = useState<Message[]>([]);
-  const [deleted, setDeleted] = useState<Set<string>>(() => new Set());
-  const [edited, setEdited] = useState<Record<string, Message>>({});
   const [toast, setToast] = useState<string | null>(null);
   const postRef = useRef<PostMessageDialogHandle>(null);
   const viewRef = useRef<MessageViewDialogHandle>(null);
-  const confirmRef = useRef<ConfirmDeleteDialogHandle>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-
-  const messages = useMemo(() => {
-    const seen = new Set<string>();
-    return [...posted, ...initialMessages]
-      .filter((m) => (seen.has(m.id) || deleted.has(m.id) ? false : (seen.add(m.id), true)))
-      .map((m) => edited[m.id] ?? m);
-  }, [posted, initialMessages, deleted, edited]);
-  const newIds = useMemo(() => new Set(posted.map((m) => m.id)), [posted]);
+  const messages = initialMessages;
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 5000);
+    const t = setTimeout(() => setToast(null), 8000);
     return () => clearTimeout(t);
   }, [toast]);
 
-  const onPosted = useCallback(
-    (message: Message | null) => {
-      if (message) setPosted((prev) => [message, ...prev]);
-      setToast(texts.messages_posted);
-    },
-    [texts.messages_posted],
-  );
-
-  const onDeleted = useCallback(
-    (id: string) => {
-      setDeleted((prev) => new Set(prev).add(id));
-      viewRef.current?.close();
-      setToast(texts.messages_deleted);
-      headingRef.current?.focus(); // the note (and its buttons) no longer exist
-    },
-    [texts.messages_deleted],
-  );
-
-  const onUpdated = useCallback(
-    (message: Message) => {
-      setEdited((prev) => ({ ...prev, [message.id]: message }));
-      setToast(texts.edit_saved);
-    },
-    [texts.edit_saved],
-  );
+  const onPosted = useCallback(() => setToast(texts.messages_posted), [texts.messages_posted]);
 
   const openPost = (e: React.MouseEvent<HTMLButtonElement>) => postRef.current?.open(e.currentTarget);
   const openView = (m: Message, opener: HTMLElement) => viewRef.current?.open(m, opener);
-  const askDelete = (m: Message, opener: HTMLElement) => confirmRef.current?.open(m, opener);
 
   return (
     <>
       <div className={styles.headingRow}>
         <div>
           <p className="eyebrow">{texts.messages_eyebrow}</p>
-          <h1 className={styles.heading} ref={headingRef} tabIndex={-1}>
-            {texts.messages_heading}
-          </h1>
+          <h1 className={styles.heading}>{texts.messages_heading}</h1>
           <span className="gold-rule" aria-hidden="true" />
         </div>
         <button type="button" className={`btn btn-primary ${styles.inlineCta}`} onClick={openPost}>
@@ -105,13 +65,7 @@ export function MessageBoard({
       ) : (
         <ul className={styles.board} aria-label={texts.messages_heading}>
           {messages.map((m) => (
-            <StickyNote
-              key={m.id}
-              message={m}
-              texts={texts}
-              isNew={newIds.has(m.id)}
-              onOpen={openView}
-            />
+            <StickyNote key={m.id} message={m} texts={texts} onOpen={openView} />
           ))}
         </ul>
       )}
@@ -123,8 +77,7 @@ export function MessageBoard({
       </button>
 
       <PostMessageDialog ref={postRef} texts={texts} onPosted={onPosted} />
-      <MessageViewDialog ref={viewRef} texts={texts} onDelete={askDelete} onUpdated={onUpdated} />
-      <ConfirmDeleteDialog ref={confirmRef} texts={texts} onDeleted={onDeleted} />
+      <MessageViewDialog ref={viewRef} texts={texts} />
     </>
   );
 }

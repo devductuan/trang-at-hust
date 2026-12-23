@@ -46,7 +46,7 @@ All scripts read the same variables as the app, from `.env.local` and then `.env
 ```bash
 docker compose up -d     # start DynamoDB Local (data persists in a Docker volume)
 npm run db:create        # create the table if it doesn't exist (safe to re-run)
-npm run db:seed          # write default settings + 6 sample messages (safe to re-run)
+npm run db:seed          # write default settings + 7 sample messages, 1 awaiting review (safe to re-run)
 npm run db:seed -- --force   # also overwrite settings edited in /admin
 ```
 
@@ -82,7 +82,14 @@ A single table with one string partition key `pk` and on-demand billing:
 | --- | --- |
 | `admin:settings` | `page_title`, `logo_url`, `hero_image_url`, `introduction`, `footer_text`, `ui_texts` (map of UI-text overrides; only non-default values are stored), `updated_at` |
 | `ratelimit:<rule>:<client hash>:<window>` | `hits`, `expires_at` (TTL); upload rate-limit counters |
-| `message:<uuid>` | `id`, `name`, `division`, `content`, `media_url?`, `created_at`, `updated_at?` |
+| `message:<uuid>` | `id`, `name`, `division`, `content`, `media_url?`, `status` (`draft`/`published`), `created_at`, `updated_at?`, `published_at?` |
+
+## Admin
+
+`/admin` asks for the password and then has two sections:
+
+- **Cài đặt trang** (`/admin/settings`): site title, logo, hero image, introduction, footer, and every public UI text.
+- **Duyệt lời nhắn** (`/admin/review`): submissions waiting for review (with a count badge in the navigation) and already published messages. Admins can publish, unpublish, edit or delete them.
 
 ## Scripts
 
@@ -98,7 +105,7 @@ A single table with one string partition key `pk` and on-demand billing:
 
 - The admin password `123456` is hardcoded in `lib/auth.ts`. Move it to an env variable before going anywhere near production.
 - Anyone can post on the Messages board without moderation. Spam is deterred only by validation, length limits, and a hidden honeypot field. There is no rate limiting or CAPTCHA.
-- **Anyone can edit or delete any message** from the message pop-up (after a confirmation step for delete). There is no ownership check or login, so a visitor can change or remove other people's notes. To restrict this, gate `updateMessage` / `deleteMessage` in `app/(public)/messages/actions.ts` behind `isAdmin()` and hide the buttons for non-admins.
+- **Moderation:** visitor submissions are saved as `draft` and stay hidden until an admin publishes them at `/admin/review` ("Duyệt lời nhắn"). There the admin can also edit, unpublish or delete messages. Visitors can only submit; they can't edit or delete anything.
 - Every UI text on the public pages (apart from message content) can be edited in the admin under "Chữ hiển thị trên trang". Defaults live in `lib/ui-texts.ts`.
 - Anyone can upload images for messages (rate limited per IP). A picture uploaded in a form that is then abandoned stays in the bucket; consider a periodic cleanup of unreferenced `uploads/messages/*` objects.
 - The upload rate limit identifies visitors by the first `X-Forwarded-For` address. That's reliable behind Vercel, a load balancer or a reverse proxy that sets the header. If the Node server is exposed directly, clients can fake the header to get around the limit.

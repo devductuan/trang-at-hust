@@ -372,47 +372,6 @@
   background: rgb(255 255 255 / 0.95);
 }
 
-.iconBtnDanger:hover {
-  color: var(--danger);
-}
-
-.iconBtn:disabled {
-  opacity: 0.5;
-  cursor: progress;
-}
-
-/* Inline edit: fields sit directly on the note, keeping its paper look. */
-.editForm {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.editForm .viewBody {
-  padding-top: var(--space-7);
-}
-
-.editInput {
-  background: rgb(255 255 255 / 0.7) !important;
-}
-
-.editRow {
-  display: grid;
-  gap: 0 var(--space-4);
-}
-
-.editActions {
-  display: flex;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-5) var(--space-4);
-  border-top: 1px solid rgb(43 43 46 / 0.08);
-}
-
-.editActions :global(.btn) {
-  flex: 1;
-  white-space: nowrap;
-}
-
 .viewBody {
   overflow-y: auto;
   padding: var(--space-7) var(--space-5) var(--space-5);
@@ -433,58 +392,8 @@
   line-height: 1.75;
 }
 
-/* Confirmation dialog ------------------------------------------------------- */
-
-.confirmDialog {
-  width: calc(100% - 2 * var(--gutter));
-  max-width: 26rem;
-  margin: auto;
-  padding: var(--space-5);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
-  background: var(--bg);
-  color: var(--ink);
-  box-shadow: var(--shadow-lift);
-}
-
-.confirmDialog::backdrop {
-  background: rgb(255 255 255 / 0.6);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-
-.confirmTitle {
-  margin: 0 0 var(--space-2);
-  font-size: var(--step-1);
-}
-
-.confirmBody {
-  margin: 0 0 var(--space-5);
-  color: var(--ink-muted);
-}
-
-.confirmDialog :global(.notice) {
-  margin-bottom: var(--space-4);
-}
-
-.confirmActions {
-  display: flex;
-  flex-direction: column-reverse; /* primary action on top for thumbs */
-  gap: var(--space-3);
-}
-
-.btnDanger {
-  background: var(--danger);
-  color: #ffffff;
-}
-
-.btnDanger:hover {
-  background: #8a3131;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .viewDialog[open],
-  .confirmDialog[open] {
+  .viewDialog[open] {
     animation: dialog-in 250ms ease-out both;
   }
 }
@@ -521,20 +430,6 @@
   }
   .viewBody {
     padding: var(--space-7) var(--space-7) var(--space-6);
-  }
-  .editRow {
-    grid-template-columns: 1fr 1fr;
-  }
-  .editActions {
-    justify-content: flex-end;
-    padding-inline: var(--space-7);
-  }
-  .editActions :global(.btn) {
-    flex: none;
-  }
-  .confirmActions {
-    flex-direction: row;
-    justify-content: flex-end;
   }
 }
 

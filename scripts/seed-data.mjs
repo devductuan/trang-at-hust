@@ -64,7 +64,16 @@ export const seedMessages = [
     content: "Chúc cậu luôn bình an, nhẹ nhàng và có thật nhiều khởi đầu tươi đẹp. ✨",
     created_at: at(9),
   },
+  // A pending submission, so the admin "Duyệt lời nhắn" page has something to review.
+  {
+    id: "6bcf9c7e-d38a-4ce3-9ab7-9f8ce4c17a07",
+    name: "Minh Thư",
+    division: "K66 · Trường Kinh tế",
+    content: "Cảm ơn cậu đã luôn lắng nghe. Hẹn gặp lại ở **Hồ Tiền** mùa thu năm sau nhé! 🍂",
+    status: "draft",
+    created_at: at(-1),
+  },
 ];
 
-/** Converts a sample message into the DynamoDB item that stores it. */
-export const messageItem = (m) => ({ pk: `message:${m.id}`, ...m });
+/** Converts a sample message into the DynamoDB item that stores it (published unless marked draft). */
+export const messageItem = (m) => ({ pk: `message:${m.id}`, status: "published", ...m });

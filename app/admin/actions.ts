@@ -19,13 +19,13 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     return { error: "Mật khẩu không đúng. Vui lòng thử lại." };
   }
   await createSession();
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return {};
 }
 
 export async function logout(): Promise<void> {
   await clearSession();
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }
 
 export type SettingsState =
