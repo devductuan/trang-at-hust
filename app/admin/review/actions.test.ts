@@ -2,17 +2,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ isAdmin: vi.fn() }));
-vi.mock("@/lib/models/messages", () => ({ deleteMessage: vi.fn(), setMessageStatus: vi.fn(), updateMessage: vi.fn() }));
+vi.mock("@/lib/models/messages", () => ({ deleteMessage: vi.fn(), updateMessage: vi.fn() }));
 vi.mock("@/lib/storage", () => ({ deleteUploadByUrl: vi.fn() }));
 
 const { revalidatePath } = await import("next/cache");
 const { isAdmin } = await import("@/lib/auth");
 const model = await import("@/lib/models/messages");
 const storage = await import("@/lib/storage");
-const { setStatus, deleteSubmission, editSubmission } = await import("./actions");
+const actions = await import("./actions");
+const { deleteSubmission, editSubmission } = actions;
 
 const id = "0b6f3c1e-7d2a-4c8e-9a51-3f2d8e6b1a01";
-const msg = { id, name: "An", division: "K65", content: "Hi", status: "published" as const, created_at: "c" };
+const msg = { id, name: "An", division: "K65", content: "Hi", created_at: "c" };
 const valid = { name: "An", division: "K65", content: "Hi" };
 
 beforeEach(() => {
@@ -23,31 +24,20 @@ beforeEach(() => {
 
 describe("admin review actions require a session", () => {
   it.each([
-    ["setStatus", () => setStatus(id, "published")],
     ["deleteSubmission", () => deleteSubmission(id)],
     ["editSubmission", () => editSubmission(id, valid)],
   ])("%s refuses without an admin session and writes nothing", async (_n, call) => {
     vi.mocked(isAdmin).mockResolvedValue(false);
     const res = await call();
     expect(res.ok).toBe(false);
-    expect(model.setMessageStatus).not.toHaveBeenCalled();
     expect(model.deleteMessage).not.toHaveBeenCalled();
     expect(model.updateMessage).not.toHaveBeenCalled();
   });
 });
 
-describe("setStatus", () => {
-  it("publishes and refreshes the board and admin pages", async () => {
-    vi.mocked(model.setMessageStatus).mockResolvedValue(msg);
-    await expect(setStatus(id, "published")).resolves.toEqual({ ok: true, message: msg });
-    expect(model.setMessageStatus).toHaveBeenCalledWith(id, "published");
-    expect(revalidatePath).toHaveBeenCalledWith("/messages");
-    expect(revalidatePath).toHaveBeenCalledWith("/admin", "layout");
-  });
-
-  it("reports a missing message", async () => {
-    vi.mocked(model.setMessageStatus).mockResolvedValue(null);
-    expect((await setStatus(id, "draft")).ok).toBe(false);
+describe("admin actions", () => {
+  it("offer only edit and delete (no publishing)", () => {
+    expect(Object.keys(actions).sort()).toEqual(["deleteSubmission", "editSubmission"]);
   });
 });
 
@@ -56,6 +46,8 @@ describe("deleteSubmission", () => {
     vi.mocked(model.deleteMessage).mockResolvedValue({ ...msg, media_url: "/media/uploads/messages/a.jpg" });
     await expect(deleteSubmission(id)).resolves.toEqual({ ok: true });
     expect(storage.deleteUploadByUrl).toHaveBeenCalledWith("/media/uploads/messages/a.jpg");
+    expect(revalidatePath).toHaveBeenCalledWith("/messages");
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/review");
   });
 
   it("reports failures", async () => {

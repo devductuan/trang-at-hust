@@ -8,7 +8,7 @@ import { PostMessageDialog, type PostMessageDialogHandle } from "./PostMessageDi
 import { StickyNote } from "./StickyNote";
 import styles from "./messages.module.css";
 
-/** Public board: published messages only. New submissions wait for admin review. */
+/** Public board: every message, newest first. New posts appear right away. */
 export function MessageBoard({
   initialMessages,
   loadError,

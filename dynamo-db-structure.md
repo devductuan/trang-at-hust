@@ -7,12 +7,10 @@ value: {
     division: string,
     content: string, // markdown large text
     media_url?: string, // http(s) link, or /media/uploads/messages/<uuid>.<ext> for an image uploaded to S3
-    status: "draft" | "published", // new submissions are drafts until an admin publishes them;
-                                     // items without status (older data) count as published
     created_at: string, // ISO time
-    updated_at?: string, // ISO time, set when the message is edited or its status changes
-    published_at?: string, // ISO time of the last publish
+    updated_at?: string, // ISO time, set when an admin edits the message
 }
+// Older items may still carry status / published_at from the removed review flow; they are ignored.
 
 Admin 
 key: admin:settings

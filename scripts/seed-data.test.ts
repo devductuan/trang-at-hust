@@ -23,7 +23,6 @@ describe("seed data", () => {
     const item = messageItem(m);
     expect(item.pk).toBe(`message:${m.id}`);
     expect(item.id).toBe(m.id);
-    expect(["draft", "published"]).toContain(item.status);
     expect(Date.parse(m.created_at)).not.toBeNaN();
     expect(validateMessage(m).ok).toBe(true);
   });

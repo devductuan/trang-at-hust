@@ -1,7 +1,7 @@
 import { DeleteCommand, DynamoDBDocumentClient, PutCommand, ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { mockClient } from "aws-sdk-client-mock";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createMessage, deleteMessage, listMessages, setMessageStatus, updateMessage } from "./messages";
+import { createMessage, deleteMessage, listMessages, updateMessage } from "./messages";
 
 const ddb = mockClient(DynamoDBDocumentClient);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -16,7 +16,7 @@ describe("listMessages", () => {
     ddb.on(ScanCommand).resolves({
       Items: [
         { pk: "message:a", id: "a", name: "A", division: "D", content: "old", created_at: "2026-01-01T00:00:00.000Z" },
-        { pk: "message:c", id: "c", name: "C", division: "D", content: "new", created_at: "2026-03-01T00:00:00.000Z" },
+        { pk: "message:c", id: "c", name: "C", division: "D", content: "new", status: "draft", created_at: "2026-03-01T00:00:00.000Z" },
         { pk: "message:b", id: "b", name: "B", division: "D", content: "mid", created_at: "2026-02-01T00:00:00.000Z", media_url: "https://x/y.jpg" },
       ],
     });
@@ -25,29 +25,12 @@ describe("listMessages", () => {
     expect(messages.map((m) => m.id)).toEqual(["c", "b", "a"]);
     expect(messages[1].media_url).toBe("https://x/y.jpg");
     expect(messages[0]).not.toHaveProperty("media_url");
-    // Items stored before statuses existed count as published.
-    expect(messages.every((m) => m.status === "published")).toBe(true);
+    // A leftover status from the old review flow is ignored.
+    expect(messages[0]).not.toHaveProperty("status");
 
     const input = ddb.commandCalls(ScanCommand)[0].args[0].input;
     expect(input.FilterExpression).toBe("begins_with(pk, :prefix)");
     expect(input.ExpressionAttributeValues).toEqual({ ":prefix": "message:" });
-  });
-
-  it("public listing: published or legacy (no status) only", async () => {
-    ddb.on(ScanCommand).resolves({ Items: [] });
-    await listMessages("published");
-    const input = ddb.commandCalls(ScanCommand)[0].args[0].input;
-    expect(input.FilterExpression).toBe("begins_with(pk, :prefix) AND (attribute_not_exists(#status) OR #status = :status)");
-    expect(input.ExpressionAttributeValues).toEqual({ ":prefix": "message:", ":status": "published" });
-    expect(input.ExpressionAttributeNames).toEqual({ "#status": "status" });
-  });
-
-  it("review listing: drafts only", async () => {
-    ddb.on(ScanCommand).resolves({ Items: [{ id: "d", status: "draft", created_at: "1" }] });
-    expect((await listMessages("draft"))[0].status).toBe("draft");
-    const input = ddb.commandCalls(ScanCommand)[0].args[0].input;
-    expect(input.FilterExpression).toBe("begins_with(pk, :prefix) AND #status = :status");
-    expect(input.ExpressionAttributeValues?.[":status"]).toBe("draft");
   });
 
   it("follows pagination", async () => {
@@ -73,8 +56,7 @@ describe("createMessage", () => {
     expect(put.Item?.id).toBe(msg.id);
     expect(put.ConditionExpression).toBe("attribute_not_exists(pk)");
     expect(put.Item).not.toHaveProperty("media_url");
-    expect(put.Item?.status).toBe("draft");
-    expect(msg.status).toBe("draft");
+    expect(put.Item).not.toHaveProperty("status");
   });
 
   it("ignores client-supplied id, pk, and created_at", async () => {
@@ -163,30 +145,3 @@ describe("updateMessage", () => {
   });
 });
 
-describe("setMessageStatus", () => {
-  const id = "0b6f3c1e-7d2a-4c8e-9a51-3f2d8e6b1a01";
-
-  it("publishes, stamping published_at, guarded by attribute_exists", async () => {
-    ddb.on(UpdateCommand).resolves({ Attributes: { id, name: "An", status: "published", created_at: "c" } });
-    await expect(setMessageStatus(id, "published")).resolves.toMatchObject({ id, status: "published" });
-    const cmd = ddb.commandCalls(UpdateCommand)[0].args[0].input;
-    expect(cmd.Key).toEqual({ pk: `message:${id}` });
-    expect(cmd.ConditionExpression).toBe("attribute_exists(pk)");
-    expect(cmd.UpdateExpression).toContain("published_at = :now");
-    expect(cmd.ExpressionAttributeValues?.[":status"]).toBe("published");
-  });
-
-  it("moves back to draft without touching published_at", async () => {
-    ddb.on(UpdateCommand).resolves({ Attributes: { id, status: "draft" } });
-    await setMessageStatus(id, "draft");
-    expect(ddb.commandCalls(UpdateCommand)[0].args[0].input.UpdateExpression).not.toContain("published_at");
-  });
-
-  it("rejects bad ids / statuses and missing messages", async () => {
-    await expect(setMessageStatus("admin:settings", "published")).resolves.toBeNull();
-    await expect(setMessageStatus(id, "deleted" as never)).resolves.toBeNull();
-    expect(ddb.commandCalls(UpdateCommand)).toHaveLength(0);
-    ddb.on(UpdateCommand).rejects(Object.assign(new Error("gone"), { name: "ConditionalCheckFailedException" }));
-    await expect(setMessageStatus(id, "published")).resolves.toBeNull();
-  });
-});

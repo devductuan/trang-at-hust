@@ -6,10 +6,10 @@ import styles from "./admin.module.css";
 
 const LINKS = [
   { href: "/admin/settings", label: "Cài đặt trang" },
-  { href: "/admin/review", label: "Duyệt lời nhắn" },
+  { href: "/admin/review", label: "Quản lý lời nhắn" },
 ] as const;
 
-export function AdminNav({ pendingCount }: { pendingCount: number | null }) {
+export function AdminNav() {
   const pathname = usePathname();
   return (
     <nav className={styles.nav} aria-label="Quản trị">
@@ -18,11 +18,6 @@ export function AdminNav({ pendingCount }: { pendingCount: number | null }) {
         return (
           <Link key={l.href} href={l.href} className={styles.navLink} aria-current={active ? "page" : undefined}>
             {l.label}
-            {l.href === "/admin/review" && pendingCount ? (
-              <span className={styles.badge} aria-label={`${pendingCount} đang chờ duyệt`}>
-                {pendingCount}
-              </span>
-            ) : null}
           </Link>
         );
       })}

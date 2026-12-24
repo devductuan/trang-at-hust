@@ -34,8 +34,7 @@ try {
       request = res.UnprocessedItems;
     }
   }
-  const drafts = seedMessages.filter((m) => m.status === "draft").length;
-  console.log(`✔ ${seedMessages.length} sample messages written to "${config.table}" (${drafts} awaiting review).`);
+  console.log(`✔ ${seedMessages.length} sample messages written to "${config.table}".`);
 } catch (err) {
   if (err?.name === "ResourceNotFoundException") {
     console.error(`\n✖ Table "${config.table}" does not exist. Run: npm run db:create\n`);

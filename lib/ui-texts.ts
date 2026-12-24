@@ -50,7 +50,7 @@ export const UI_TEXT_GROUPS = [
         default: "Lời nhắn tạm thời chưa thể hiển thị. Vui lòng thử lại sau ít phút.",
         multiline: true,
       },
-      { key: "messages_posted", label: "Thông báo gửi thành công", default: "Cảm ơn bạn! Lời nhắn đã được gửi và sẽ hiển thị trên bảng sau khi được duyệt." },
+      { key: "messages_posted", label: "Thông báo gửi thành công", default: "Cảm ơn bạn! Lời nhắn đã được ghim lên bảng." },
     ],
   },
   {

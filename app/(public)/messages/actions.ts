@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { createMessage as storeMessage } from "@/lib/models/messages";
 import { getSettings } from "@/lib/models/settings";
 import { DEFAULT_UI_TEXTS, type UiTexts } from "@/lib/ui-texts";
@@ -32,8 +33,8 @@ async function loadTexts(): Promise<UiTexts> {
 }
 
 /**
- * Public action: anyone can submit a message. It is stored as a draft and only appears on the
- * board after an admin publishes it (see app/admin/review). Visitors can't edit or delete.
+ * Public action: anyone can post a message, and it appears on the board right away.
+ * Visitors can't edit or delete; admins can (see app/admin/review).
  */
 export async function createMessage(_prev: PostMessageState, formData: FormData): Promise<PostMessageState> {
   const values: Partial<MessageInput> = {
@@ -56,9 +57,9 @@ export async function createMessage(_prev: PostMessageState, formData: FormData)
   }
 
   try {
-    // Only validated fields are passed on; id, status ("draft") and created_at come from the model.
+    // Only validated fields are passed on; id and created_at come from the model.
     await storeMessage(result.data);
-    // No revalidation needed: drafts aren't shown publicly.
+    revalidatePath("/messages"); // show the new note on the board
     return { status: "success", nonce: Date.now() };
   } catch (err) {
     console.error("[messages] storing message failed", err);

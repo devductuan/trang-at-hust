@@ -4,10 +4,8 @@ import { revalidatePath } from "next/cache";
 import { isAdmin } from "@/lib/auth";
 import {
   deleteMessage as removeMessage,
-  setMessageStatus as changeStatus,
   updateMessage as changeMessage,
   type Message,
-  type MessageStatus,
 } from "@/lib/models/messages";
 import { deleteUploadByUrl } from "@/lib/storage";
 import { validateMessage, type FieldErrors, type MessageField, type MessageInput } from "@/lib/validation";
@@ -19,21 +17,7 @@ export type ReviewResult = { ok: true; message?: Message } | { ok: false; error:
 
 function refresh() {
   revalidatePath("/messages"); // public board
-  revalidatePath("/admin", "layout"); // review lists + pending badge
-}
-
-/** Publish a draft, or move a published message back to drafts. Admin only. */
-export async function setStatus(id: string, status: MessageStatus): Promise<ReviewResult> {
-  if (!(await isAdmin())) return { ok: false, error: SESSION_EXPIRED };
-  try {
-    const message = await changeStatus(String(id ?? ""), status);
-    if (!message) return { ok: false, error: MISSING };
-    refresh();
-    return { ok: true, message };
-  } catch (err) {
-    console.error("[review] changing status failed", err);
-    return { ok: false, error: "Không thể cập nhật trạng thái. Vui lòng thử lại." };
-  }
+  revalidatePath("/admin/review"); // admin list
 }
 
 /** Permanently delete a message (and its uploaded image). Admin only. */
@@ -54,7 +38,7 @@ export type EditResult =
   | { ok: true; message: Message }
   | { ok: false; fieldErrors?: FieldErrors<MessageField>; error?: string };
 
-/** Edit a submission's content before or after publishing. Status is unchanged. Admin only. */
+/** Edit a message's content. Admin only. */
 export async function editSubmission(id: string, input: Partial<MessageInput>): Promise<EditResult> {
   if (!(await isAdmin())) return { ok: false, error: SESSION_EXPIRED };
   const result = validateMessage({

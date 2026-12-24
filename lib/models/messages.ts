@@ -12,26 +12,14 @@ import { MESSAGE_ID_RE, type MessageInput } from "@/lib/validation";
 
 export const MESSAGE_PREFIX = "message:";
 
-/**
- * Review state. New submissions are drafts until an admin publishes them.
- * Messages stored before statuses existed have no attribute and count as published.
- */
-export const MESSAGE_STATUSES = ["draft", "published"] as const;
-export type MessageStatus = (typeof MESSAGE_STATUSES)[number];
-export const isMessageStatus = (v: unknown): v is MessageStatus =>
-  typeof v === "string" && (MESSAGE_STATUSES as readonly string[]).includes(v);
-
 export interface Message {
   id: string;
   name: string;
   division: string;
   content: string;
   media_url?: string;
-  status: MessageStatus;
   created_at: string;
   updated_at?: string;
-  /** When the message was last published by an admin. */
-  published_at?: string;
 }
 
 export const messageKey = (id: string) => `${MESSAGE_PREFIX}${id}`;
@@ -43,34 +31,24 @@ function toMessage(item: Record<string, unknown>): Message {
     division: String(item.division ?? ""),
     content: String(item.content ?? ""),
     ...(typeof item.media_url === "string" && item.media_url ? { media_url: item.media_url } : {}),
-    status: isMessageStatus(item.status) ? item.status : "published",
     created_at: String(item.created_at ?? ""),
     ...(typeof item.updated_at === "string" ? { updated_at: item.updated_at } : {}),
-    ...(typeof item.published_at === "string" ? { published_at: item.published_at } : {}),
   };
 }
 
 /**
- * Messages with the given status (all when omitted), newest first.
- * Uses a filtered Scan (fine at this project's scale). The public board must pass "published".
+ * All messages, newest first. Every message is public as soon as it is posted.
+ * Uses a filtered Scan (fine at this project's scale).
  */
-export async function listMessages(status?: MessageStatus): Promise<Message[]> {
+export async function listMessages(): Promise<Message[]> {
   const items: Record<string, unknown>[] = [];
   let ExclusiveStartKey: ScanCommandOutput["LastEvaluatedKey"];
-  // Legacy items without a status attribute count as published.
-  const filter =
-    status === "published"
-      ? " AND (attribute_not_exists(#status) OR #status = :status)"
-      : status
-        ? " AND #status = :status"
-        : "";
   do {
     const page: ScanCommandOutput = await getDocClient().send(
       new ScanCommand({
         TableName: getTableName(),
-        FilterExpression: `begins_with(pk, :prefix)${filter}`,
-        ExpressionAttributeValues: { ":prefix": MESSAGE_PREFIX, ...(status ? { ":status": status } : {}) },
-        ...(status ? { ExpressionAttributeNames: { "#status": "status" } } : {}),
+        FilterExpression: "begins_with(pk, :prefix)",
+        ExpressionAttributeValues: { ":prefix": MESSAGE_PREFIX },
         ExclusiveStartKey,
       }),
     );
@@ -94,7 +72,6 @@ export async function createMessage(input: MessageInput): Promise<Message> {
     division: input.division,
     content: input.content,
     ...(input.media_url ? { media_url: input.media_url } : {}),
-    status: "draft", // always: publishing is an admin decision
     created_at: new Date().toISOString(),
   };
   await getDocClient().send(
@@ -180,29 +157,3 @@ export async function updateMessage(
   }
 }
 
-/**
- * Publishes a message or moves it back to drafts. Returns the updated message,
- * or null if the id is malformed or the message no longer exists.
- */
-export async function setMessageStatus(id: string, status: MessageStatus): Promise<Message | null> {
-  if (!MESSAGE_ID_RE.test(id) || !isMessageStatus(status)) return null;
-  const now = new Date().toISOString();
-  try {
-    const { Attributes } = await getDocClient().send(
-      new UpdateCommand({
-        TableName: getTableName(),
-        Key: { pk: messageKey(id) },
-        ConditionExpression: "attribute_exists(pk)",
-        UpdateExpression:
-          "SET #status = :status, updated_at = :now" + (status === "published" ? ", published_at = :now" : ""),
-        ExpressionAttributeNames: { "#status": "status" },
-        ExpressionAttributeValues: { ":status": status, ":now": now },
-        ReturnValues: "ALL_NEW",
-      }),
-    );
-    return Attributes ? toMessage(Attributes) : null;
-  } catch (err) {
-    if ((err as { name?: string })?.name === "ConditionalCheckFailedException") return null;
-    throw err;
-  }
-}

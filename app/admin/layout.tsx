@@ -3,7 +3,6 @@ import Link from "next/link";
 import { AdminNav } from "@/components/admin/AdminNav";
 import styles from "@/components/admin/admin.module.css";
 import { isAdmin } from "@/lib/auth";
-import { listMessages } from "@/lib/models/messages";
 import { DEFAULT_SETTINGS, getSettings } from "@/lib/models/settings";
 import { logout } from "./actions";
 
@@ -23,10 +22,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     return <main className={styles.shell}>{children}</main>;
   }
 
-  const [title, pending] = await Promise.all([
-    getSettings().then((s) => s.page_title, () => DEFAULT_SETTINGS.page_title),
-    listMessages("draft").then((m) => m.length, () => null),
-  ]);
+  const title = await getSettings().then((s) => s.page_title, () => DEFAULT_SETTINGS.page_title);
 
   return (
     <main className={styles.shell}>
@@ -41,7 +37,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             </button>
           </form>
         </div>
-        <AdminNav pendingCount={pending} />
+        <AdminNav />
         {children}
       </div>
     </main>

@@ -32,13 +32,12 @@ beforeEach(() => {
 });
 
 describe("createMessage action", () => {
-  it("stores a valid message as a submission without touching the public board", async () => {
-    store.mockResolvedValue({ id: "u1", ...valid, status: "draft", created_at: "2026-01-01T00:00:00.000Z" });
+  it("stores a valid message and refreshes the public board", async () => {
+    store.mockResolvedValue({ id: "u1", ...valid, created_at: "2026-01-01T00:00:00.000Z" });
     const res = await createMessage(idle, form(valid));
     expect(res).toEqual({ status: "success", nonce: expect.any(Number) });
     expect(store).toHaveBeenCalledWith(valid);
-    // Drafts aren't public, so there's nothing to revalidate (and no draft is sent back to the browser).
-    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith("/messages");
   });
 
   it("exposes no public edit, delete or publish actions", () => {
@@ -62,7 +61,7 @@ describe("createMessage action", () => {
   });
 
   it("never forwards client-supplied id or pk to the model", async () => {
-    store.mockResolvedValue({ id: "server", ...valid, status: "draft", created_at: "x" });
+    store.mockResolvedValue({ id: "server", ...valid, created_at: "x" });
     await createMessage(idle, form({ ...valid, id: "evil", pk: "admin:settings" }));
     expect(store).toHaveBeenCalledWith(valid);
   });

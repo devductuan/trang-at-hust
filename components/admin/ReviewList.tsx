@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { deleteSubmission, editSubmission, setStatus } from "@/app/admin/review/actions";
+import { deleteSubmission, editSubmission } from "@/app/admin/review/actions";
 import { ImageField } from "@/components/ImageField";
 import { Markdown } from "@/components/Markdown";
-import type { Message, MessageStatus } from "@/lib/models/messages";
+import type { Message } from "@/lib/models/messages";
 import type { UiTexts } from "@/lib/ui-texts";
 import { LIMITS, validateMessage, type FieldErrors, type MessageField } from "@/lib/validation";
 import styles from "./admin.module.css";
@@ -13,10 +13,10 @@ const dateFmt = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyl
 const when = (iso?: string) => (iso ? dateFmt.format(new Date(iso)) : "");
 
 /**
- * Submissions for one status tab. Actions call admin-only server actions; their
- * revalidatePath refreshes this list, so a published draft leaves the "Chờ duyệt" tab.
+ * All messages, for editing or deleting. Actions call admin-only server actions; their
+ * revalidatePath refreshes this list and the public board.
  */
-export function ReviewList({ messages, tab, texts }: { messages: Message[]; tab: MessageStatus; texts: UiTexts }) {
+export function ReviewList({ messages, texts }: { messages: Message[]; texts: UiTexts }) {
   const [toast, setToast] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<Message | null>(null);
   const confirmRef = useRef<HTMLDialogElement>(null);
@@ -60,7 +60,7 @@ export function ReviewList({ messages, tab, texts }: { messages: Message[]; tab:
 
       {messages.length === 0 ? (
         <p className={`notice ${styles.reviewEmpty}`}>
-          {tab === "draft" ? "Không có lời nhắn nào đang chờ duyệt. 🎉" : "Chưa có lời nhắn nào được đăng."}
+          Chưa có lời nhắn nào.
         </p>
       ) : (
         <>
@@ -129,15 +129,6 @@ function ReviewCard({
   const formRef = useRef<HTMLFormElement>(null);
   const headingId = `rv-${m.id}`;
 
-  function changeStatus(status: MessageStatus) {
-    setError(null);
-    start(async () => {
-      const res = await setStatus(m.id, status);
-      if (res.ok) onToast(status === "published" ? `Đã đăng lời nhắn của ${m.name}.` : `Đã gỡ lời nhắn của ${m.name} khỏi bảng.`);
-      else setError(res.error);
-    });
-  }
-
   function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.currentTarget)) as Record<MessageField, string>;
@@ -194,9 +185,6 @@ function ReviewCard({
           <p className={styles.reviewDivision}>{m.division}</p>
         </div>
         <div className={styles.reviewInfo}>
-          <span className={m.status === "draft" ? styles.statusDraft : styles.statusPublished}>
-            {m.status === "draft" ? "Chờ duyệt" : "Đã đăng"}
-          </span>
           <time dateTime={m.created_at}>Gửi lúc {when(m.created_at)}</time>
           {m.updated_at && m.updated_at !== m.created_at ? <span>Cập nhật {when(m.updated_at)}</span> : null}
         </div>
@@ -257,15 +245,6 @@ function ReviewCard({
             <Markdown className={styles.reviewContent}>{m.content}</Markdown>
           </div>
           <div className={styles.reviewActions}>
-            {m.status === "draft" ? (
-              <button type="button" className="btn btn-primary" onClick={() => changeStatus("published")} disabled={pending}>
-                {pending ? "Đang xử lý…" : "Duyệt & đăng"}
-              </button>
-            ) : (
-              <button type="button" className="btn btn-secondary" onClick={() => changeStatus("draft")} disabled={pending}>
-                {pending ? "Đang xử lý…" : "Gỡ khỏi bảng"}
-              </button>
-            )}
             <button ref={editBtn} type="button" className="btn btn-secondary" onClick={() => setEditing(true)} disabled={pending}>
               Sửa
             </button>

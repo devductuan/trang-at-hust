@@ -18,8 +18,7 @@ export const loadSettings = cache(async (): Promise<{ settings: Settings; error:
 
 export const loadMessages = cache(async (): Promise<{ messages: Message[]; error: boolean }> => {
   try {
-    // Public pages only ever see published messages.
-    return { messages: await listMessages("published"), error: false };
+    return { messages: await listMessages(), error: false };
   } catch (err) {
     console.error("[data] loading messages failed", err);
     return { messages: [], error: true };
