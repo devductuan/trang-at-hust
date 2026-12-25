@@ -32,7 +32,7 @@ describe("validateMessage", () => {
     if (!r.ok) {
       expect(r.fieldErrors.name).toMatch(/80/);
       expect(r.fieldErrors.division).toMatch(/80/);
-      expect(r.fieldErrors.content).toMatch(/2000/);
+      expect(r.fieldErrors.content).toMatch(/5000/);
     }
   });
 

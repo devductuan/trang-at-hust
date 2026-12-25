@@ -6,7 +6,7 @@ import { isUploadPath } from "@/lib/upload-rules";
 export const LIMITS = {
   name: 80,
   division: 80,
-  content: 2000,
+  content: 5000,
   mediaUrl: 2048,
 } as const;
 
