@@ -1,4 +1,4 @@
-import { DynamoDBDocumentClient, GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { mockClient } from "aws-sdk-client-mock";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_UI_TEXTS } from "@/lib/ui-texts";
@@ -26,7 +26,6 @@ describe("getSettings", () => {
       page_title: "Stored",
       logo_url: "https://x/logo.png",
       hero_image_url: "https://x/hero.jpg",
-      introduction: "Hi",
       footer_text: "Foot",
     };
     ddb.on(GetCommand).resolves({ Item: { pk: SETTINGS_KEY, ...stored } });
@@ -41,29 +40,30 @@ describe("getSettings", () => {
 
 describe("saveSettings", () => {
   it("writes the admin:settings item", async () => {
-    ddb.on(PutCommand).resolves({});
+    ddb.on(UpdateCommand).resolves({});
     const input = { ...DEFAULT_SETTINGS, page_title: "New Title" };
     await saveSettings(input);
-    const put = ddb.commandCalls(PutCommand)[0].args[0].input;
+    const put = ddb.commandCalls(UpdateCommand)[0].args[0].input;
     expect(put.TableName).toBe("test-table");
     const { ui_texts: _texts, ...rest } = input;
-    expect(put.Item).toMatchObject({ pk: SETTINGS_KEY, ...rest });
-    expect(typeof put.Item?.updated_at).toBe("string");
-    expect(put.Item?.ui_texts).toEqual({});
+    expect(put.Key).toEqual({ pk: SETTINGS_KEY });
+    expect(Object.values(put.ExpressionAttributeValues!)).toEqual(expect.arrayContaining(Object.values(rest)));
+    expect(put.ExpressionAttributeValues?.[":texts"]).toEqual({});
+    expect(put.UpdateExpression).not.toMatch(/introduction|REMOVE/); // an older record keeps its introduction
   });
 
   it("stores only customised UI texts", async () => {
-    ddb.on(PutCommand).resolves({});
-    await saveSettings({ ...DEFAULT_SETTINGS, ui_texts: { ...DEFAULT_UI_TEXTS, nav_home: "Nhà" } });
-    expect(ddb.commandCalls(PutCommand)[0].args[0].input.Item?.ui_texts).toEqual({ nav_home: "Nhà" });
+    ddb.on(UpdateCommand).resolves({});
+    await saveSettings({ ...DEFAULT_SETTINGS, ui_texts: { ...DEFAULT_UI_TEXTS, skip_link: "Nhà" } });
+    expect(ddb.commandCalls(UpdateCommand)[0].args[0].input.ExpressionAttributeValues?.[":texts"]).toEqual({ skip_link: "Nhà" });
   });
 });
 
 describe("getSettings ui_texts", () => {
   it("merges stored overrides with defaults", async () => {
-    ddb.on(GetCommand).resolves({ Item: { pk: SETTINGS_KEY, page_title: "T", ui_texts: { nav_home: "Nhà" } } });
+    ddb.on(GetCommand).resolves({ Item: { pk: SETTINGS_KEY, page_title: "T", ui_texts: { skip_link: "Nhà" } } });
     const s = await getSettings();
-    expect(s.ui_texts.nav_home).toBe("Nhà");
-    expect(s.ui_texts.nav_messages).toBe(DEFAULT_UI_TEXTS.nav_messages);
+    expect(s.ui_texts.skip_link).toBe("Nhà");
+    expect(s.ui_texts.close_label).toBe(DEFAULT_UI_TEXTS.close_label);
   });
 });

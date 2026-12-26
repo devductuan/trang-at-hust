@@ -179,9 +179,10 @@ img {
 
 .visually-hidden {
   position: absolute !important;
-  width: 1px;
+  width: 1px !important; /* also for inputs inside .field, which are full width */
   height: 1px;
-  padding: 0;
+  min-height: 0 !important;
+  padding: 0 !important;
   margin: -1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
@@ -236,7 +237,7 @@ img {
 
 .btn:disabled {
   opacity: 0.6;
-  cursor: progress;
+  cursor: not-allowed;
 }
 
 /* Forms ------------------------------------------------------------------- */
@@ -256,6 +257,7 @@ img {
 }
 
 .field input,
+.field select,
 .field textarea {
   width: 100%;
   min-height: var(--tap);
@@ -275,6 +277,7 @@ img {
 }
 
 .field input:focus,
+.field select:focus,
 .field textarea:focus {
   border-color: var(--gold);
   outline: 2px solid transparent;
@@ -381,5 +384,12 @@ img {
 @media (min-width: 1024px) {
   :root {
     --gutter: 32px;
+  }
+}
+
+/* In-page links, such as the button under each introduction. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
   }
 }

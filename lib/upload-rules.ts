@@ -60,8 +60,8 @@ export function sniffImage(bytes: Uint8Array): ImageMime | null {
  * Admin uploads (logo, hero) are not limited.
  */
 export const UPLOAD_RATE_RULES = [
-  { name: "upload-10m", limit: 10, windowSec: 10 * 60 },
-  { name: "upload-day", limit: 50, windowSec: 24 * 60 * 60 },
+  { name: "upload-10m", limit: 30, windowSec: 10 * 60 },
+  { name: "upload-day", limit: 150, windowSec: 24 * 60 * 60 },
 ] as const;
 
 /** Error codes returned by POST /api/uploads (mapped to configurable texts in the UI). */

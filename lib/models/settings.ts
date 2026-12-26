@@ -1,5 +1,5 @@
 import "server-only";
-import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { getDocClient, getTableName } from "@/lib/dynamo";
 import { DEFAULT_UI_TEXTS, resolveUiTexts, uiTextOverrides } from "@/lib/ui-texts";
 import type { SettingsInput } from "@/lib/validation";
@@ -9,11 +9,10 @@ export const SETTINGS_KEY = "admin:settings";
 export type Settings = SettingsInput;
 
 export const DEFAULT_SETTINGS: Settings = {
-  page_title: "Trang tại HUST",
+  page_title: "Nhớ về Trang",
   logo_url: "",
   hero_image_url: "",
-  introduction: "Chào mừng bạn! Hãy để lại đôi lời yêu thương trên bảng **Lời nhắn** nhé.",
-  footer_text: `© ${new Date().getFullYear()} Trang tại HUST`,
+  footer_text: `© ${new Date().getFullYear()} Nhớ về Trang`,
   ui_texts: { ...DEFAULT_UI_TEXTS },
 };
 
@@ -31,23 +30,28 @@ export async function getSettings(): Promise<Settings> {
     page_title: asString(Item.page_title, "").trim() || DEFAULT_SETTINGS.page_title,
     logo_url: asString(Item.logo_url, ""),
     hero_image_url: asString(Item.hero_image_url, ""),
-    introduction: asString(Item.introduction, ""),
     footer_text: asString(Item.footer_text, ""),
     ui_texts: resolveUiTexts(Item.ui_texts),
   };
 }
 
-/** Overwrites the settings record. Input must already be validated.
+/** Saves the settings record. Input must already be validated. Other attributes are kept: an older
+ *  record's `introduction` still shows on the children page (see lib/models/content.ts).
  *  Only customised UI texts are stored, so default wording can evolve in code. */
 export async function saveSettings(settings: Settings): Promise<void> {
   await getDocClient().send(
-    new PutCommand({
+    new UpdateCommand({
       TableName: getTableName(),
-      Item: {
-        pk: SETTINGS_KEY,
-        ...settings,
-        ui_texts: uiTextOverrides(settings.ui_texts),
-        updated_at: new Date().toISOString(),
+      Key: { pk: SETTINGS_KEY },
+      UpdateExpression:
+        "SET page_title = :title, logo_url = :logo, hero_image_url = :hero, footer_text = :footer, ui_texts = :texts, updated_at = :now",
+      ExpressionAttributeValues: {
+        ":title": settings.page_title,
+        ":logo": settings.logo_url,
+        ":hero": settings.hero_image_url,
+        ":footer": settings.footer_text,
+        ":texts": uiTextOverrides(settings.ui_texts),
+        ":now": new Date().toISOString(),
       },
     }),
   );

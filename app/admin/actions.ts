@@ -48,7 +48,6 @@ export async function updateSettings(_prev: SettingsState, formData: FormData): 
     page_title: String(formData.get("page_title") ?? ""),
     logo_url: String(formData.get("logo_url") ?? ""),
     hero_image_url: String(formData.get("hero_image_url") ?? ""),
-    introduction: String(formData.get("introduction") ?? ""),
     footer_text: String(formData.get("footer_text") ?? ""),
   };
 

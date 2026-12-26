@@ -8,11 +8,12 @@ describe("ui texts", () => {
   });
 
   it("merges stored overrides over defaults, ignoring junk", () => {
-    const t = resolveUiTexts({ nav_home: "Nhà", nav_messages: "  ", unknown_key: "x", home_cta: 42 });
-    expect(t.nav_home).toBe("Nhà");
-    expect(t.nav_messages).toBe(DEFAULT_UI_TEXTS.nav_messages);
-    expect(t.home_cta).toBe(DEFAULT_UI_TEXTS.home_cta);
-    expect(t).not.toHaveProperty("unknown_key");
+    const t = resolveUiTexts({ skip_link: "Bỏ qua", close_label: "  ", nav_messages: "x", form_submit: 42 });
+    expect(t.skip_link).toBe("Bỏ qua");
+    expect(t.close_label).toBe(DEFAULT_UI_TEXTS.close_label);
+    expect(t.form_submit).toBe(DEFAULT_UI_TEXTS.form_submit);
+    // Texts removed when the board was split must not come back from storage.
+    expect(t).not.toHaveProperty("nav_messages");
   });
 
   it("falls back to defaults for missing storage", () => {
@@ -20,7 +21,7 @@ describe("ui texts", () => {
   });
 
   it("stores only overrides", () => {
-    expect(uiTextOverrides({ ...DEFAULT_UI_TEXTS, nav_home: "Nhà" })).toEqual({ nav_home: "Nhà" });
+    expect(uiTextOverrides({ ...DEFAULT_UI_TEXTS, skip_link: "Bỏ qua" })).toEqual({ skip_link: "Bỏ qua" });
   });
 
   it("fills placeholders and leaves unknown ones", () => {

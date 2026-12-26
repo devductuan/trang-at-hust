@@ -10,8 +10,7 @@ import styles from "./admin.module.css";
 const FIELDS: { name: SettingsField; label: string; hint?: string; multiline?: boolean; type?: string }[] = [
   { name: "page_title", label: "Tiêu đề trang", hint: "Hiển thị ở đầu mọi trang công khai." },
   { name: "logo_url", label: "Logo", hint: "Không bắt buộc. Tải ảnh lên, hoặc dán link http(s) / đường dẫn /… trong thư mục public/.", type: "image" },
-  { name: "hero_image_url", label: "Ảnh bìa", hint: "Không bắt buộc. Hiển thị trên Trang chủ. Tải ảnh lên hoặc dán link.", type: "image" },
-  { name: "introduction", label: "Lời giới thiệu", hint: "Hỗ trợ Markdown.", multiline: true },
+  { name: "hero_image_url", label: "Ảnh bìa", hint: "Không bắt buộc. Hiển thị trên Trang chủ, và trên các trang danh mục chưa có ảnh riêng. Tải ảnh lên hoặc dán link.", type: "image" },
   { name: "footer_text", label: "Chân trang" },
 ];
 

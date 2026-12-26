@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { deleteSubmission, editSubmission } from "@/app/admin/review/actions";
-import { ImageField } from "@/components/ImageField";
+import { deleteSubmission, editSubmission, moveSubmission } from "@/app/admin/review/actions";
+import { ImageListField, type ImagesBlocked } from "@/components/ImageListField";
 import { Markdown } from "@/components/Markdown";
+import { PHOTOS_CATEGORY, type Category } from "@/lib/categories";
+import { readMessageForm } from "@/lib/message-form";
 import type { Message } from "@/lib/models/messages";
-import type { UiTexts } from "@/lib/ui-texts";
+import { fmt, type UiTexts } from "@/lib/ui-texts";
 import { LIMITS, validateMessage, type FieldErrors, type MessageField } from "@/lib/validation";
 import styles from "./admin.module.css";
 
@@ -13,10 +16,23 @@ const dateFmt = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyl
 const when = (iso?: string) => (iso ? dateFmt.format(new Date(iso)) : "");
 
 /**
- * All messages, for editing or deleting. Actions call admin-only server actions; their
- * revalidatePath refreshes this list and the public board.
+ * All messages, for editing, moving to another category, or deleting. Actions call admin-only server actions; their
+ * revalidatePath refreshes this list and the public pages.
  */
-export function ReviewList({ messages, texts }: { messages: Message[]; texts: UiTexts }) {
+export function ReviewList({
+  messages,
+  categories,
+  texts,
+}: {
+  messages: Message[];
+  categories: Category[];
+  texts: UiTexts;
+}) {
+  const [filter, setFilter] = useState("");
+  // A filtered category may have been deleted meanwhile: then show everything again.
+  const active = categories.some((c) => c.id === filter) ? filter : "";
+  const shown = active ? messages.filter((m) => m.category === active) : messages;
+  const count = (id: string) => messages.filter((m) => m.category === id).length;
   const [toast, setToast] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<Message | null>(null);
   const confirmRef = useRef<HTMLDialogElement>(null);
@@ -58,16 +74,33 @@ export function ReviewList({ messages, texts }: { messages: Message[]; texts: Ui
         {toast ?? ""}
       </p>
 
-      {messages.length === 0 ? (
+      <div className={styles.filterRow}>
+        <div className="field">
+          <label htmlFor="review-filter">Danh mục</label>
+          <select id="review-filter" value={active} onChange={(e) => setFilter(e.currentTarget.value)}>
+            <option value="">Tất cả ({messages.length})</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} ({count(c.id)})
+              </option>
+            ))}
+          </select>
+        </div>
+        <Link href="/admin/categories" className="btn btn-secondary">
+          Tạo hoặc sửa danh mục
+        </Link>
+      </div>
+
+      {shown.length === 0 ? (
         <p className={`notice ${styles.reviewEmpty}`}>
-          Chưa có lời nhắn nào.
+          {active ? "Chưa có lời nhắn nào trong danh mục này." : "Chưa có lời nhắn nào."}
         </p>
       ) : (
         <>
-          <p className="field-hint">{messages.length} lời nhắn</p>
+          <p className="field-hint">{shown.length} lời nhắn</p>
           <ul className={styles.reviewList}>
-            {messages.map((m) => (
-              <ReviewCard key={m.id} message={m} texts={texts} onToast={setToast} onDelete={askDelete} />
+            {shown.map((m) => (
+              <ReviewCard key={m.id} message={m} categories={categories} texts={texts} onToast={setToast} onDelete={askDelete} />
             ))}
           </ul>
         </>
@@ -111,11 +144,13 @@ export function ReviewList({ messages, texts }: { messages: Message[]; texts: Ui
 
 function ReviewCard({
   message: m,
+  categories,
   texts,
   onToast,
   onDelete,
 }: {
   message: Message;
+  categories: Category[];
   texts: UiTexts;
   onToast: (t: string) => void;
   onDelete: (m: Message, opener: HTMLElement) => void;
@@ -124,17 +159,24 @@ function ReviewCard({
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<MessageField>>({});
-  const [uploading, setUploading] = useState(false);
+  const [imagesBlocked, setImagesBlocked] = useState<ImagesBlocked>(null);
+  const [target, setTarget] = useState(m.category);
+  const category = categories.find((c) => c.id === m.category);
+  const photosName = categories.find((c) => c.id === PHOTOS_CATEGORY)?.name ?? "";
   const editBtn = useRef<HTMLButtonElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const headingId = `rv-${m.id}`;
 
   function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.currentTarget)) as Record<MessageField, string>;
-    const check = validateMessage(data);
+    if (pending || imagesBlocked) return;
+    const data = readMessageForm(new FormData(e.currentTarget));
+    const check = validateMessage(data, undefined, { requireImage: category?.kind === "gallery" });
     if (!check.ok) {
       setFieldErrors(check.fieldErrors);
+      requestAnimationFrame(() =>
+        formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]')?.focus(),
+      );
       return;
     }
     setFieldErrors({});
@@ -152,12 +194,29 @@ function ReviewCard({
     });
   }
 
+  function move() {
+    const to = categories.find((c) => c.id === target);
+    if (!to) return;
+    setError(null);
+    start(async () => {
+      const res = await moveSubmission(m.id, target);
+      if (res.ok) {
+        onToast(`Đã chuyển lời nhắn của ${m.name} sang “${to.name}”.`);
+        // The card may leave the filtered list, so move focus somewhere that stays.
+        document.getElementById("review-title")?.focus({ preventScroll: true });
+      } else {
+        setError(res.error);
+      }
+    });
+  }
+
   useEffect(() => {
     if (!editing) return;
     requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("textarea")?.focus());
   }, [editing]);
 
-  const field = (f: MessageField, label: string, input: React.ReactNode) => (
+  type TextField = "name" | "division" | "content";
+  const field = (f: TextField, label: string, input: React.ReactNode) => (
     <div className="field">
       <label htmlFor={`${m.id}-${f}`}>{label}</label>
       {input}
@@ -168,7 +227,7 @@ function ReviewCard({
       )}
     </div>
   );
-  const a11y = (f: MessageField) => ({
+  const a11y = (f: TextField) => ({
     id: `${m.id}-${f}`,
     name: f,
     "aria-invalid": fieldErrors[f] ? true : undefined,
@@ -185,6 +244,7 @@ function ReviewCard({
           <p className={styles.reviewDivision}>{m.division}</p>
         </div>
         <div className={styles.reviewInfo}>
+          <span className={styles.categoryTag}>{category?.name}</span>
           <time dateTime={m.created_at}>Gửi lúc {when(m.created_at)}</time>
           {m.updated_at && m.updated_at !== m.created_at ? <span>Cập nhật {when(m.updated_at)}</span> : null}
         </div>
@@ -203,23 +263,24 @@ function ReviewCard({
             "Lời nhắn",
             <textarea {...a11y("content")} rows={8} maxLength={LIMITS.content} defaultValue={m.content} />,
           )}
-          <ImageField
-            id={`${m.id}-media_url`}
-            name="media_url"
-            scope="messages"
+          <ImageListField
+            id={m.id}
             label="Hình ảnh"
-            defaultValue={m.media_url ?? ""}
-            error={fieldErrors.media_url}
+            hint={fmt(texts.form_media_hint, { max: LIMITS.images })}
+            initial={m.images}
+            errors={fieldErrors}
             texts={texts}
-            onBusyChange={setUploading}
+            photosName={photosName}
+            separable={m.category !== PHOTOS_CATEGORY}
+            onBlockedChange={setImagesBlocked}
           />
           <div className={styles.reviewEditRow}>
             {field("name", "Tên", <input {...a11y("name")} maxLength={LIMITS.name} defaultValue={m.name} />)}
             {field("division", "Lớp / Đơn vị", <input {...a11y("division")} maxLength={LIMITS.division} defaultValue={m.division} />)}
           </div>
           <div className={styles.reviewActions}>
-            <button type="submit" className="btn btn-primary" disabled={pending || uploading}>
-              {pending ? "Đang lưu…" : uploading ? "Đang tải ảnh…" : "Lưu thay đổi"}
+            <button type="submit" className="btn btn-primary" disabled={pending || imagesBlocked !== null}>
+              {pending ? "Đang lưu…" : imagesBlocked === "uploading" ? "Đang tải ảnh…" : "Lưu thay đổi"}
             </button>
             <button
               type="button"
@@ -238,11 +299,42 @@ function ReviewCard({
       ) : (
         <>
           <div className={styles.reviewBody}>
-            {m.media_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={m.media_url} alt={`Ảnh đính kèm của ${m.name}`} className={styles.reviewImage} referrerPolicy="no-referrer" />
+            {m.images.length ? (
+              <ul className={styles.reviewImages}>
+                {m.images.map((image, i) => (
+                  <li key={`${i}-${image.url}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={image.url}
+                      alt={image.caption || `Ảnh ${i + 1} của ${m.name}`}
+                      className={styles.reviewImage}
+                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                    />
+                    {image.caption ? <span>{image.caption}</span> : null}
+                    {image.is_separated && m.category !== PHOTOS_CATEGORY ? (
+                      <span className="field-hint">Cũng hiện ở “{photosName}”</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
             ) : null}
             <Markdown className={styles.reviewContent}>{m.content}</Markdown>
+          </div>
+          <div className={styles.moveRow}>
+            <div className="field">
+              <label htmlFor={`${m.id}-category`}>Chuyển sang danh mục</label>
+              <select id={`${m.id}-category`} value={target} onChange={(e) => setTarget(e.currentTarget.value)} disabled={pending}>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button type="button" className="btn btn-secondary" onClick={move} disabled={pending || target === m.category}>
+              Chuyển
+            </button>
           </div>
           <div className={styles.reviewActions}>
             <button ref={editBtn} type="button" className="btn btn-secondary" onClick={() => setEditing(true)} disabled={pending}>

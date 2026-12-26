@@ -8,6 +8,10 @@ export const LIMITS = {
   division: 80,
   content: 5000,
   mediaUrl: 2048,
+  images: 5,
+  caption: 200,
+  categoryName: 60,
+  introduction: 5000,
 } as const;
 
 /** Name of the hidden anti-spam field on the post-message form. */
@@ -24,7 +28,6 @@ export interface SettingsInput {
   page_title: string;
   logo_url: string;
   hero_image_url: string;
-  introduction: string;
   footer_text: string;
   /** Visible public-page texts (see lib/ui-texts.ts). */
   ui_texts: UiTexts;
@@ -36,15 +39,40 @@ export type SettingsErrorKey = SettingsField | `ui_texts.${string}`;
 
 export type SettingsRaw = Partial<Record<SettingsField, unknown>> & { ui_texts?: unknown };
 
+/** One picture on a message. */
+export interface MessageImage {
+  /** http(s) link, or the path of an image uploaded through the site. */
+  url: string;
+  caption?: string;
+  /** Also show this image in the photographs gallery. */
+  is_separated: boolean;
+}
+
 /** Message fields a visitor can submit. */
 export interface MessageInput {
   name: string;
   division: string;
   content: string;
-  media_url?: string;
+  images: MessageImage[];
 }
 
-export type MessageField = keyof MessageInput;
+/** An image as submitted. `row` is the form row it came from, used to place its errors. */
+export interface RawImage {
+  row?: number;
+  url?: unknown;
+  caption?: unknown;
+  is_separated?: unknown;
+}
+
+export interface RawMessage {
+  name?: unknown;
+  division?: unknown;
+  content?: unknown;
+  images?: unknown;
+}
+
+/** Error keys: a field, the image list as a whole, or one image row's link or caption. */
+export type MessageField = "name" | "division" | "content" | "images" | `images.${number}.${"url" | "caption"}`;
 
 /** Message ids are server-generated UUIDs. */
 export const MESSAGE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -64,6 +92,10 @@ export function isHttpUrl(value: string): boolean {
   }
 }
 
+/** True for a picture an admin may set: an http(s) link, or a path on this site. */
+export const isSiteImage = (value: string) => isHttpUrl(value) || value.startsWith("/");
+export const SITE_IMAGE_ERROR = "Hãy dùng link http(s) hoặc đường dẫn bắt đầu bằng /.";
+
 export function validateSettings(raw: SettingsRaw): ValidationResult<SettingsInput, SettingsErrorKey> {
   const fieldErrors: FieldErrors<SettingsErrorKey> = {};
 
@@ -80,29 +112,26 @@ export function validateSettings(raw: SettingsRaw): ValidationResult<SettingsInp
     page_title: str(raw.page_title),
     logo_url: str(raw.logo_url),
     hero_image_url: str(raw.hero_image_url),
-    introduction: str(raw.introduction),
     footer_text: str(raw.footer_text),
     ui_texts: resolveUiTexts(trimmed),
   };
 
   if (!data.page_title) fieldErrors.page_title = "Vui lòng nhập tiêu đề trang.";
   for (const key of ["logo_url", "hero_image_url"] as const) {
-    if (data[key] && !isHttpUrl(data[key]) && !data[key].startsWith("/")) {
-      fieldErrors[key] = "Hãy dùng link http(s) hoặc đường dẫn bắt đầu bằng /.";
-    }
+    if (data[key] && !isSiteImage(data[key])) fieldErrors[key] = SITE_IMAGE_ERROR;
   }
 
   return Object.keys(fieldErrors).length ? { ok: false, fieldErrors } : { ok: true, data };
 }
 
 export function validateMessage(
-  raw: Partial<Record<MessageField, unknown>>,
+  raw: RawMessage,
   texts: UiTexts = DEFAULT_UI_TEXTS,
+  { requireImage = false }: { requireImage?: boolean } = {},
 ): ValidationResult<MessageInput, MessageField> {
   const name = str(raw.name);
   const division = str(raw.division);
   const content = str(raw.content);
-  const mediaUrl = str(raw.media_url);
 
   const fieldErrors: FieldErrors<MessageField> = {};
 
@@ -117,15 +146,37 @@ export function validateMessage(
   else if (content.length > LIMITS.content)
     fieldErrors.content = fmt(texts.err_content_too_long, { max: LIMITS.content });
 
-  if (mediaUrl) {
-    if (mediaUrl.length > LIMITS.mediaUrl) fieldErrors.media_url = texts.err_media_too_long;
+  const images: MessageImage[] = [];
+  const rows = (Array.isArray(raw.images) ? raw.images : []) as (RawImage | null)[];
+  rows.forEach((image, i) => {
+    const url = str(image?.url);
+    if (!url) return; // an empty link field
+    const caption = str(image?.caption);
+    const row = image?.row ?? i;
+    if (url.length > LIMITS.mediaUrl) fieldErrors[`images.${row}.url`] = texts.err_media_too_long;
     // An http(s) link, or an image uploaded through /api/uploads (served at /media/uploads/...).
-    else if (!isHttpUrl(mediaUrl) && !isUploadPath(mediaUrl)) fieldErrors.media_url = texts.err_media_invalid;
-  }
+    else if (!isHttpUrl(url) && !isUploadPath(url)) fieldErrors[`images.${row}.url`] = texts.err_media_invalid;
+    if (caption.length > LIMITS.caption)
+      fieldErrors[`images.${row}.caption`] = fmt(texts.err_caption_too_long, { max: LIMITS.caption });
+    images.push({ url, ...(caption ? { caption } : {}), is_separated: image?.is_separated === true });
+  });
+  if (images.length > LIMITS.images) fieldErrors.images = fmt(texts.err_images_max, { max: LIMITS.images });
+  else if (requireImage && !images.length) fieldErrors.images = texts.err_images_required;
 
   if (Object.keys(fieldErrors).length) return { ok: false, fieldErrors };
-  return {
-    ok: true,
-    data: { name, division, content, ...(mediaUrl ? { media_url: mediaUrl } : {}) },
-  };
+  return { ok: true, data: { name, division, content, images } };
+}
+
+const nameKey = (name: string) => name.normalize("NFC").toLocaleLowerCase("vi");
+
+/** Checks a category name against the other categories' names. Admin-only, so the texts are fixed. */
+export function validateCategoryName(
+  raw: unknown,
+  otherNames: readonly string[],
+): { ok: true; name: string } | { ok: false; error: string } {
+  const name = str(raw).replace(/\s+/g, " ");
+  if (!name) return { ok: false, error: "Vui lòng nhập tên danh mục." };
+  if (name.length > LIMITS.categoryName) return { ok: false, error: `Tên tối đa ${LIMITS.categoryName} ký tự.` };
+  if (otherNames.some((n) => nameKey(n) === nameKey(name))) return { ok: false, error: "Đã có danh mục dùng tên này." };
+  return { ok: true, name };
 }

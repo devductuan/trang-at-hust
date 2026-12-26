@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro, Cormorant_Garamond } from "next/font/google";
+import { loadSettings } from "@/lib/data";
 import "./globals.css";
 
 // Both fonts ship full Vietnamese coverage (the `vietnamese` subset holds the
@@ -18,9 +19,10 @@ const sans = Be_Vietnam_Pro({
   variable: "--font-sans",
 });
 
-export const metadata: Metadata = {
-  title: "Trang tại HUST",
-};
+/** Title of pages that don't set their own, such as the 404 page. */
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await loadSettings()).settings.page_title };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -31,7 +33,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi" className={`${serif.variable} ${sans.variable}`}>
+    <html lang="vi" data-scroll-behavior="smooth" className={`${serif.variable} ${sans.variable}`}>
       <body>{children}</body>
     </html>
   );

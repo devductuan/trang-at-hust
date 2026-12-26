@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { prepareImage } from "@/lib/client-image";
-import { fmt, type UiTexts } from "@/lib/ui-texts";
-import { UPLOAD_ACCEPT, UPLOAD_MAX_BYTES, UPLOAD_MAX_MB, type UploadErrorCode, type UploadScope } from "@/lib/upload-rules";
+import { uploadImage, type UploadErrorTexts } from "@/lib/client-upload";
+import type { UiTexts } from "@/lib/ui-texts";
+import { UPLOAD_ACCEPT, type UploadScope } from "@/lib/upload-rules";
 import styles from "./ImageField.module.css";
 
 type Texts = Pick<
@@ -16,12 +16,7 @@ type Texts = Pick<
   | "upload_preview_alt"
   | "upload_done"
   | "form_media_placeholder"
-  | "err_upload_type"
-  | "err_upload_size"
-  | "err_upload_unavailable"
-  | "err_upload_failed"
-  | "err_upload_rate"
->;
+> & UploadErrorTexts;
 
 /**
  * Image picker: upload a file (stored in S3, URL filled in automatically) or paste a link.
@@ -75,55 +70,20 @@ export function ImageField({
 
   useEffect(() => onBusyChange?.(uploading), [uploading, onBusyChange]);
 
-  const messageFor = (code: UploadErrorCode | undefined, retryAfter = 60) =>
-    code === "rate"
-      ? fmt(texts.err_upload_rate, { minutes: Math.max(1, Math.ceil(retryAfter / 60)) })
-      : code === "type"
-      ? texts.err_upload_type
-      : code === "size"
-        ? fmt(texts.err_upload_size, { max: UPLOAD_MAX_MB })
-        : code === "unavailable"
-          ? texts.err_upload_unavailable
-          : texts.err_upload_failed;
-
   async function upload(file: File) {
     setUploadError(null);
     setAnnounce("");
-    if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
-      setUploadError(texts.err_upload_type);
+    setUploading(true);
+    const res = await uploadImage(file, scope, texts);
+    setUploading(false);
+    if (fileRef.current) fileRef.current.value = "";
+    if (!res.ok) {
+      setUploadError(res.error);
       return;
     }
-    setUploading(true);
-    try {
-      const blob = await prepareImage(file);
-      if (blob.size > UPLOAD_MAX_BYTES) {
-        setUploadError(messageFor("size"));
-        return;
-      }
-      const body = new FormData();
-      body.set("scope", scope);
-      body.set("file", blob, file.name);
-      const res = await fetch("/api/uploads", { method: "POST", body });
-      const data = (await res.json().catch(() => null)) as {
-        ok?: boolean;
-        url?: string;
-        error?: UploadErrorCode;
-        retryAfter?: number;
-      } | null;
-      if (!res.ok || !data?.ok || !data.url) {
-        const fallback = res.status === 413 ? "size" : res.status === 429 ? "rate" : undefined;
-        setUploadError(messageFor(data?.error ?? fallback, data?.retryAfter ?? Number(res.headers.get("retry-after") || 60)));
-        return;
-      }
-      setUrl(data.url);
-      setPreviewFailed(false);
-      setAnnounce(texts.upload_done);
-    } catch {
-      setUploadError(texts.err_upload_failed);
-    } finally {
-      setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
-    }
+    setUrl(res.url);
+    setPreviewFailed(false);
+    setAnnounce(texts.upload_done);
   }
 
   const shownError = uploadError ?? error;
@@ -222,7 +182,7 @@ export function ImageField({
   );
 }
 
-function UploadIcon() {
+export function UploadIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />

@@ -7,6 +7,7 @@ import styles from "./admin.module.css";
 const LINKS = [
   { href: "/admin/settings", label: "Cài đặt trang" },
   { href: "/admin/review", label: "Quản lý lời nhắn" },
+  { href: "/admin/categories", label: "Danh mục" },
 ] as const;
 
 export function AdminNav() {

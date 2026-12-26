@@ -1,18 +1,8 @@
 import Link from "next/link";
-import { NavLinks } from "./NavLinks";
+import { NavLinks, type NavLink } from "./NavLinks";
 import styles from "./site.module.css";
 
-export function SiteHeader({
-  title,
-  logoUrl,
-  homeLabel,
-  messagesLabel,
-}: {
-  title: string;
-  logoUrl?: string;
-  homeLabel: string;
-  messagesLabel: string;
-}) {
+export function SiteHeader({ title, logoUrl, links }: { title: string; logoUrl?: string; links: NavLink[] }) {
   return (
     <header className={styles.header}>
       <div className={`container ${styles.headerInner}`}>
@@ -23,7 +13,7 @@ export function SiteHeader({
           ) : null}
           <span className={styles.brandText}>{title}</span>
         </Link>
-        <NavLinks homeLabel={homeLabel} messagesLabel={messagesLabel} ariaLabel={title} />
+        <NavLinks links={links} ariaLabel={title} />
       </div>
     </header>
   );

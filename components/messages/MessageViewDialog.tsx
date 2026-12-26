@@ -6,10 +6,12 @@ import { formatViDate } from "@/lib/format-date";
 import type { Message } from "@/lib/models/messages";
 import { noteStyle } from "@/lib/noteStyle";
 import { fmt, type UiTexts } from "@/lib/ui-texts";
+import type { MessageImage } from "@/lib/validation";
 import styles from "./messages.module.css";
 
 export interface MessageViewDialogHandle {
-  open: (message: Message, opener?: HTMLElement | null) => void;
+  /** Shows the message with all its images, or only `image` when given (from a gallery). */
+  open: (message: Message, opener?: HTMLElement | null, image?: MessageImage) => void;
   close: () => void;
 }
 
@@ -18,13 +20,13 @@ export function MessageViewDialog({ ref, texts }: { ref: Ref<MessageViewDialogHa
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
-  const [imageFailed, setImageFailed] = useState(false);
+  const [images, setImages] = useState<readonly MessageImage[]>([]);
 
   useImperativeHandle(ref, () => ({
-    open(m, opener) {
+    open(m, opener, image) {
       openerRef.current = opener ?? null;
       setMessage(m);
-      setImageFailed(false);
+      setImages(image ? [image] : m.images);
       dialogRef.current?.showModal();
     },
     close() {
@@ -68,16 +70,9 @@ export function MessageViewDialog({ ref, texts }: { ref: Ref<MessageViewDialogHa
             </button>
           </div>
           <div className={styles.viewBody}>
-            {message.media_url && !imageFailed ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={message.media_url}
-                alt={fmt(texts.note_image_alt, { name: message.name })}
-                className={styles.viewImage}
-                referrerPolicy="no-referrer"
-                onError={() => setImageFailed(true)}
-              />
-            ) : null}
+            {images.map((image, i) => (
+              <ViewImage key={`${message.id}-${i}-${image.url}`} image={image} alt={fmt(texts.note_image_alt, { name: message.name })} />
+            ))}
             <Markdown className={styles.viewContent}>{message.content}</Markdown>
             <footer className={styles.noteFooter}>
               <span className={styles.rule} aria-hidden="true" />
@@ -95,5 +90,25 @@ export function MessageViewDialog({ ref, texts }: { ref: Ref<MessageViewDialogHa
         </article>
       ) : null}
     </dialog>
+  );
+}
+
+function ViewImage({ image, alt }: { image: MessageImage; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed && !image.caption) return null;
+  return (
+    <figure className={styles.viewFigure}>
+      {failed ? null : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={image.url}
+          alt={image.caption ? "" : alt}
+          className={styles.viewImage}
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      )}
+      {image.caption ? <figcaption className={styles.viewCaption}>{image.caption}</figcaption> : null}
+    </figure>
   );
 }

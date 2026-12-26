@@ -9,8 +9,10 @@ import {
   useState,
   type Ref,
 } from "react";
-import { createMessage, type PostMessageState } from "@/app/(public)/messages/actions";
-import { ImageField } from "@/components/ImageField";
+import { createMessage, type PostMessageState } from "@/app/(public)/actions";
+import { ImageListField, type ImagesBlocked } from "@/components/ImageListField";
+import { PHOTOS_CATEGORY, type Category } from "@/lib/categories";
+import { readMessageForm } from "@/lib/message-form";
 import { fmt, type UiTexts } from "@/lib/ui-texts";
 import { HONEYPOT_FIELD, LIMITS, validateMessage, type FieldErrors, type MessageField } from "@/lib/validation";
 import styles from "./messages.module.css";
@@ -19,14 +21,19 @@ export interface PostMessageDialogHandle {
   open: (opener?: HTMLElement | null) => void;
 }
 
-const FIELD_ORDER: MessageField[] = ["name", "division", "content", "media_url"];
-
 export function PostMessageDialog({
   ref,
+  category,
+  title,
+  photosName,
   texts,
   onPosted,
 }: {
   ref: Ref<PostMessageDialogHandle>;
+  /** Where the message is posted. */
+  category: Pick<Category, "id" | "kind">;
+  title: string;
+  photosName: string;
   texts: UiTexts;
   onPosted: () => void;
 }) {
@@ -40,7 +47,8 @@ export function PostMessageDialog({
   });
   const [clientErrors, setClientErrors] = useState<FieldErrors<MessageField> | null>(null);
   const [contentLength, setContentLength] = useState(0);
-  const [uploading, setUploading] = useState(false);
+  const [imagesBlocked, setImagesBlocked] = useState<ImagesBlocked>(null);
+  const isGallery = category.kind === "gallery";
 
   const fieldErrors: FieldErrors<MessageField> =
     clientErrors ?? (state.status === "error" ? (state.fieldErrors ?? {}) : {});
@@ -66,23 +74,26 @@ export function PostMessageDialog({
       dialogRef.current?.close();
       onPosted();
     } else if (state.fieldErrors) {
-      focusFirstError(state.fieldErrors);
+      focusFirstError();
     }
   }, [state, onPosted]);
 
-  function focusFirstError(errors: FieldErrors<MessageField>) {
-    const first = FIELD_ORDER.find((f) => errors[f]);
-    if (first) formRef.current?.querySelector<HTMLElement>(`#msg-${first}`)?.focus();
+  function focusFirstError() {
+    // Next frame: the invalid fields are marked by the render these errors cause.
+    requestAnimationFrame(() =>
+      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]')?.focus(),
+    );
   }
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     // Submit manually so React doesn't auto-reset the form: on errors the visitor keeps their input.
     e.preventDefault();
+    if (pending || imagesBlocked) return; // Enter in a field submits even with the button disabled
     const formData = new FormData(e.currentTarget);
-    const check = validateMessage(Object.fromEntries(formData) as Record<MessageField, string>, texts);
+    const check = validateMessage(readMessageForm(formData), texts, { requireImage: isGallery });
     if (!check.ok) {
       setClientErrors(check.fieldErrors);
-      focusFirstError(check.fieldErrors);
+      focusFirstError();
       return;
     }
     setClientErrors(null);
@@ -100,12 +111,13 @@ export function PostMessageDialog({
     if (e.target === e.currentTarget) e.currentTarget.close();
   }
 
-  const err = (f: MessageField) => fieldErrors[f];
-  const a11y = (f: MessageField, hint?: boolean) => ({
+  type TextField = "name" | "division" | "content";
+  const err = (f: TextField) => fieldErrors[f];
+  const a11y = (f: TextField, hint?: boolean) => ({
     "aria-invalid": err(f) ? true : undefined,
     "aria-describedby": [hint && `msg-${f}-hint`, err(f) && `msg-${f}-error`].filter(Boolean).join(" ") || undefined,
   });
-  const errorText = (f: MessageField) =>
+  const errorText = (f: TextField) =>
     err(f) ? (
       <p id={`msg-${f}-error`} className="field-error">
         {err(f)}
@@ -123,7 +135,7 @@ export function PostMessageDialog({
       <form ref={formRef} className={styles.dialogForm} onSubmit={onSubmit} noValidate>
         <header className={styles.dialogHeader}>
           <h2 id="post-dialog-title" className={styles.dialogTitle}>
-            {texts.form_title}
+            {title}
           </h2>
           <button
             type="button"
@@ -178,16 +190,18 @@ export function PostMessageDialog({
             {errorText("content")}
           </div>
 
-          <ImageField
-            id="msg-media_url"
-            name="media_url"
-            scope="messages"
-            label={texts.form_media_label}
-            hint={texts.form_media_hint}
-            error={err("media_url")}
+          <ImageListField
+            id="msg"
+            label={isGallery ? texts.form_media_label_required : texts.form_media_label}
+            hint={fmt(texts.form_media_hint, { max: LIMITS.images })}
+            errors={fieldErrors}
             texts={texts}
-            onBusyChange={setUploading}
+            photosName={photosName}
+            separable={category.id !== PHOTOS_CATEGORY}
+            onBlockedChange={setImagesBlocked}
           />
+
+          <input type="hidden" name="category" value={category.id} />
 
           {/* Honeypot: hidden from people and assistive tech; bots tend to fill it. */}
           <div className={styles.honeypot} aria-hidden="true">
@@ -200,8 +214,8 @@ export function PostMessageDialog({
           <button type="button" className="btn btn-secondary" onClick={() => dialogRef.current?.close()}>
             {texts.form_cancel}
           </button>
-          <button type="submit" className="btn btn-primary" disabled={pending || uploading}>
-            {pending ? texts.form_submitting : uploading ? texts.upload_uploading : texts.form_submit}
+          <button type="submit" className="btn btn-primary" disabled={pending || imagesBlocked !== null}>
+            {pending ? texts.form_submitting : imagesBlocked === "uploading" ? texts.upload_uploading : texts.form_submit}
           </button>
         </footer>
       </form>

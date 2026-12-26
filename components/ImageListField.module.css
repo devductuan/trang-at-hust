@@ -1,0 +1,93 @@
+.list {
+  gap: var(--space-3);
+  min-width: 0;
+  margin-inline: 0;
+  padding: 0;
+  border: 0;
+}
+
+.list legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--gold-strong);
+}
+
+.thumb img {
+  grid-area: 1 / 1;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+}
+
+.thumb span {
+  grid-area: 1 / 1;
+  z-index: 1;
+}
+
+.fields {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* Beats the uppercase label and full-width input styles of `.field`. */
+.fields .check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.fields .check input {
+  flex: none;
+  width: 20px;
+  min-height: 0;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--gold-strong);
+}
+
+.addLink {
+  padding-inline: var(--space-3);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (min-width: 640px) {
+  .row {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+  .thumb,
+  .thumb img {
+    width: 96px;
+    height: 96px;
+  }
+}

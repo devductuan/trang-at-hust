@@ -236,14 +236,89 @@
   margin-bottom: var(--space-4);
 }
 
+.reviewImages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+  font-size: var(--step--1);
+}
+
+.reviewImages span {
+  display: block;
+}
+
 .reviewImage {
   display: block;
-  max-width: 100%;
-  max-height: 320px;
-  margin-bottom: var(--space-3);
+  width: 100%;
+  height: 9rem;
+  margin-bottom: var(--space-1);
   border-radius: var(--radius-sm);
-  object-fit: contain;
+  object-fit: cover;
   background: var(--surface-2);
+}
+
+.categoryTag {
+  color: var(--gold-strong);
+  font-weight: 500;
+}
+
+/* A dropdown with a button beside it. */
+.filterRow,
+.moveRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.filterRow :global(.field),
+.moveRow :global(.field) {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.kinds {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+
+.kinds legend {
+  padding: 0;
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.kinds label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  cursor: pointer;
+}
+
+.kinds input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--gold-strong);
 }
 
 .reviewContent {

@@ -1,4 +1,5 @@
-// Every visible, non-message text on the public pages, editable from /admin.
+// Every fixed text shared by the public pages, editable from /admin/settings.
+// Wording that belongs to one category's page lives in lib/category-texts.ts.
 // Stored as overrides in the `ui_texts` map of the `admin:settings` item; anything
 // missing or blank falls back to the defaults below. Safe for client and server.
 //
@@ -9,8 +10,6 @@ export const UI_TEXT_GROUPS = [
     id: "general",
     title: "Chung",
     fields: [
-      { key: "nav_home", label: "Menu: Trang chủ", default: "Trang chủ" },
-      { key: "nav_messages", label: "Menu: Lời nhắn", default: "Lời nhắn" },
       { key: "skip_link", label: "Liên kết bỏ qua (trình đọc màn hình)", default: "Bỏ qua, đến nội dung chính" },
       { key: "close_label", label: "Nút đóng (✕)", default: "Đóng" },
     ],
@@ -19,38 +18,19 @@ export const UI_TEXT_GROUPS = [
     id: "home",
     title: "Trang chủ",
     fields: [
-      { key: "home_cta", label: "Nút dẫn tới bảng lời nhắn", default: "Đọc lời nhắn" },
-      { key: "home_hero_alt", label: "Mô tả ảnh bìa", default: "Ảnh bìa của {title}", hint: "{title} = tiêu đề trang" },
-      {
-        key: "home_unavailable",
-        label: "Thông báo khi không tải được nội dung",
-        default: "Nội dung tạm thời chưa thể hiển thị. Vui lòng thử lại sau ít phút.",
-        multiline: true,
-      },
+      { key: "home_hero_alt", label: "Mô tả ảnh bìa", default: "Ảnh bìa của {title}", hint: "{title} = tiêu đề của trang đang xem" },
     ],
   },
   {
     id: "board",
-    title: "Bảng lời nhắn",
+    title: "Bảng lời nhắn và trang ảnh",
     fields: [
-      { key: "messages_eyebrow", label: "Dòng chữ nhỏ trên tiêu đề", default: "Những lời yêu thương" },
-      { key: "messages_heading", label: "Tiêu đề trang", default: "Lời nhắn" },
-      { key: "messages_cta", label: "Nút gửi lời nhắn", default: "Gửi lời nhắn" },
-      { key: "messages_fab", label: "Nút gửi nổi (điện thoại)", default: "Gửi" },
-      {
-        key: "messages_empty",
-        label: "Thông báo khi chưa có lời nhắn",
-        default: "Chưa có lời nhắn nào. Hãy là người đầu tiên để lại đôi lời thật dễ thương nhé.",
-        multiline: true,
-      },
-      { key: "messages_empty_cta", label: "Nút khi chưa có lời nhắn", default: "Gửi lời nhắn đầu tiên" },
       {
         key: "messages_unavailable",
         label: "Thông báo khi không tải được lời nhắn",
         default: "Lời nhắn tạm thời chưa thể hiển thị. Vui lòng thử lại sau ít phút.",
         multiline: true,
       },
-      { key: "messages_posted", label: "Thông báo gửi thành công", default: "Cảm ơn bạn! Lời nhắn đã được ghim lên bảng." },
     ],
   },
   {
@@ -60,13 +40,14 @@ export const UI_TEXT_GROUPS = [
       { key: "note_read_more", label: "Chữ “đọc tiếp” trên thẻ rút gọn", default: "Đọc tiếp" },
       { key: "note_open", label: "Mô tả nút mở thẻ", default: "Xem lời nhắn của {name}", hint: "{name} = tên người gửi" },
       { key: "note_image_alt", label: "Mô tả hình ảnh", default: "Hình ảnh do {name} chia sẻ", hint: "{name} = tên người gửi" },
+      { key: "note_more_images", label: "Số ảnh còn lại trên thẻ", default: "+{count} ảnh", hint: "{count} = số ảnh còn lại" },
+      { key: "photo_open", label: "Mô tả nút mở ảnh", default: "Xem ảnh của {name}", hint: "{name} = tên người gửi" },
     ],
   },
   {
     id: "form",
     title: "Biểu mẫu gửi lời nhắn",
     fields: [
-      { key: "form_title", label: "Tiêu đề", default: "Để lại lời nhắn" },
       { key: "form_name_label", label: "Nhãn: tên", default: "Tên của bạn" },
       { key: "form_division_label", label: "Nhãn: lớp / đơn vị", default: "Lớp / Đơn vị" },
       { key: "form_division_placeholder", label: "Gợi ý: lớp / đơn vị", default: "VD: K65 · Trường CNTT&TT" },
@@ -78,8 +59,24 @@ export const UI_TEXT_GROUPS = [
         hint: "{count} = số ký tự đã nhập, {max} = giới hạn",
       },
       { key: "form_media_label", label: "Nhãn: hình ảnh", default: "Hình ảnh (không bắt buộc)" },
+      { key: "form_media_label_required", label: "Nhãn: hình ảnh (trang ảnh)", default: "Hình ảnh (ít nhất một ảnh)" },
       { key: "form_media_placeholder", label: "Gợi ý: link hình ảnh", default: "https://…" },
-      { key: "form_media_hint", label: "Ghi chú dưới ô hình ảnh", default: "Tải ảnh từ máy của bạn, hoặc dán link bắt đầu bằng https://" },
+      {
+        key: "form_media_hint",
+        label: "Ghi chú dưới phần hình ảnh",
+        default: "Bạn có thể chọn nhiều ảnh cùng lúc, tối đa {max} ảnh.",
+        hint: "{max} = số ảnh tối đa",
+      },
+      { key: "images_add", label: "Nút thêm ảnh từ máy", default: "Thêm ảnh" },
+      { key: "images_add_link", label: "Nút thêm link ảnh", default: "Thêm link ảnh" },
+      { key: "images_item", label: "Tên từng ảnh (cho trình đọc màn hình)", default: "Ảnh {n}", hint: "{n} = số thứ tự" },
+      { key: "images_link_label", label: "Nhãn: link ảnh", default: "Link ảnh" },
+      { key: "images_caption_label", label: "Nhãn: chú thích ảnh", default: "Chú thích (không bắt buộc)" },
+      { key: "images_separated_label", label: "Ô chọn hiện ảnh ở trang ảnh", default: "Hiện cả ở trang “{page}”", hint: "{page} = tên trang ảnh" },
+      { key: "images_waiting", label: "Trạng thái chờ tải ảnh", default: "Đang chờ tải…" },
+      { key: "images_retry", label: "Nút tải lại ảnh lỗi", default: "Thử lại" },
+      { key: "images_failed", label: "Nhắc xử lý ảnh lỗi", default: "Có ảnh chưa tải lên được. Hãy thử lại hoặc bỏ ảnh đó trước khi gửi." },
+      { key: "images_limit", label: "Thông báo chọn quá nhiều ảnh", default: "Mỗi lời nhắn có tối đa {max} ảnh, nên một số ảnh chưa được thêm.", hint: "{max} = số ảnh tối đa" },
       { key: "upload_button", label: "Nút tải ảnh lên", default: "Tải ảnh lên" },
       { key: "upload_replace", label: "Nút đổi ảnh khác", default: "Đổi ảnh" },
       { key: "upload_uploading", label: "Trạng thái đang tải ảnh", default: "Đang tải ảnh…" },
@@ -105,6 +102,10 @@ export const UI_TEXT_GROUPS = [
       { key: "err_content_too_long", label: "Lời nhắn quá dài", default: "Lời nhắn tối đa {max} ký tự.", hint: "{max} = giới hạn" },
       { key: "err_media_too_long", label: "Link hình ảnh quá dài", default: "Link hình ảnh quá dài." },
       { key: "err_media_invalid", label: "Link hình ảnh không hợp lệ", default: "Link hình ảnh phải bắt đầu bằng http:// hoặc https://." },
+      { key: "err_caption_too_long", label: "Chú thích quá dài", default: "Chú thích tối đa {max} ký tự.", hint: "{max} = giới hạn" },
+      { key: "err_images_max", label: "Quá nhiều ảnh", default: "Mỗi lời nhắn có tối đa {max} ảnh.", hint: "{max} = giới hạn" },
+      { key: "err_images_required", label: "Thiếu ảnh (trang ảnh)", default: "Vui lòng thêm ít nhất một ảnh." },
+      { key: "err_category_missing", label: "Trang không còn tồn tại", default: "Trang này không còn nhận lời nhắn. Vui lòng tải lại trang." },
       { key: "err_upload_type", label: "Ảnh sai định dạng", default: "Chỉ hỗ trợ ảnh JPG, PNG, GIF, WebP hoặc AVIF." },
       { key: "err_upload_size", label: "Ảnh quá lớn ({max} = số MB)", default: "Ảnh quá lớn (tối đa {max} MB)." },
       { key: "err_upload_unavailable", label: "Chưa cấu hình nơi lưu ảnh", default: "Chức năng tải ảnh chưa sẵn sàng. Bạn có thể dán link ảnh thay thế." },

@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { loadSettings } from "@/lib/data";
 
 export default async function NotFound() {
+  await connection(); // not prerendered, so edited texts show up here too
   const t = (await loadSettings()).settings.ui_texts;
   return (
     <main className="page-main">

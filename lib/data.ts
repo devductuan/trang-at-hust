@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
-import { listMessages, type Message } from "@/lib/models/messages";
+import { buildCategories } from "@/lib/categories";
+import { listContent, type Content } from "@/lib/models/content";
 import { DEFAULT_SETTINGS, getSettings, type Settings } from "@/lib/models/settings";
 
 /**
@@ -16,11 +17,12 @@ export const loadSettings = cache(async (): Promise<{ settings: Settings; error:
   }
 });
 
-export const loadMessages = cache(async (): Promise<{ messages: Message[]; error: boolean }> => {
+/** Messages and categories. On failure only the built-in categories are returned, with `error` set. */
+export const loadContent = cache(async (): Promise<Content & { error: boolean }> => {
   try {
-    return { messages: await listMessages(), error: false };
+    return { ...(await listContent()), error: false };
   } catch (err) {
-    console.error("[data] loading messages failed", err);
-    return { messages: [], error: true };
+    console.error("[data] loading messages and categories failed", err);
+    return { messages: [], categories: buildCategories([]), error: true };
   }
 });
