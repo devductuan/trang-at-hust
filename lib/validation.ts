@@ -6,7 +6,6 @@ import { isUploadPath } from "@/lib/upload-rules";
 export const LIMITS = {
   name: 80,
   division: 80,
-  content: 5000,
   mediaUrl: 2048,
   images: 5,
   caption: 200,
@@ -143,8 +142,6 @@ export function validateMessage(
     fieldErrors.division = fmt(texts.err_division_too_long, { max: LIMITS.division });
 
   if (!content) fieldErrors.content = texts.err_content_required;
-  else if (content.length > LIMITS.content)
-    fieldErrors.content = fmt(texts.err_content_too_long, { max: LIMITS.content });
 
   const images: MessageImage[] = [];
   const rows = (Array.isArray(raw.images) ? raw.images : []) as (RawImage | null)[];

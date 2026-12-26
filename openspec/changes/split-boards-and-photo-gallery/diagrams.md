@@ -71,7 +71,7 @@ erDiagram
         string category FK "CATEGORY id"
         string name
         string division
-        string content "markdown, max 5000 characters"
+        string content "markdown"
         list images "embedded IMAGE entries"
         string created_at "ISO time"
         string updated_at "optional, set by admin changes"

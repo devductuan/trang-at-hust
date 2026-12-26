@@ -55,8 +55,8 @@ export const UI_TEXT_GROUPS = [
       {
         key: "form_content_hint",
         label: "Ghi chú dưới ô lời nhắn",
-        default: "Hỗ trợ Markdown · {count} / {max} ký tự",
-        hint: "{count} = số ký tự đã nhập, {max} = giới hạn",
+        default: "Hỗ trợ Markdown · {count} ký tự",
+        hint: "{count} = số ký tự đã nhập",
       },
       { key: "form_media_label", label: "Nhãn: hình ảnh", default: "Hình ảnh (không bắt buộc)" },
       { key: "form_media_label_required", label: "Nhãn: hình ảnh (trang ảnh)", default: "Hình ảnh (ít nhất một ảnh)" },
@@ -99,7 +99,6 @@ export const UI_TEXT_GROUPS = [
       { key: "err_division_required", label: "Thiếu lớp / đơn vị", default: "Vui lòng nhập lớp / đơn vị." },
       { key: "err_division_too_long", label: "Lớp / đơn vị quá dài", default: "Lớp / đơn vị tối đa {max} ký tự.", hint: "{max} = giới hạn" },
       { key: "err_content_required", label: "Thiếu lời nhắn", default: "Vui lòng viết lời nhắn." },
-      { key: "err_content_too_long", label: "Lời nhắn quá dài", default: "Lời nhắn tối đa {max} ký tự.", hint: "{max} = giới hạn" },
       { key: "err_media_too_long", label: "Link hình ảnh quá dài", default: "Link hình ảnh quá dài." },
       { key: "err_media_invalid", label: "Link hình ảnh không hợp lệ", default: "Link hình ảnh phải bắt đầu bằng http:// hoặc https://." },
       { key: "err_caption_too_long", label: "Chú thích quá dài", default: "Chú thích tối đa {max} ký tự.", hint: "{max} = giới hạn" },

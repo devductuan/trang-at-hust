@@ -180,12 +180,12 @@ export function PostMessageDialog({
               name="content"
               required
               rows={6}
-              maxLength={LIMITS.content}
               onInput={(e) => setContentLength(e.currentTarget.value.length)}
               {...a11y("content", true)}
             />
             <span id="msg-content-hint" className="field-hint">
-              {fmt(texts.form_content_hint, { count: contentLength, max: LIMITS.content })}
+              {/* `max`: customised wording saved while there was a limit may still mention it. */}
+              {fmt(texts.form_content_hint, { count: contentLength, max: "∞" })}
             </span>
             {errorText("content")}
           </div>

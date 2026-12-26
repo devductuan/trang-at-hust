@@ -26,18 +26,17 @@ describe("validateMessage", () => {
     const r = validateMessage({
       name: "a".repeat(LIMITS.name + 1),
       division: "b".repeat(LIMITS.division + 1),
-      content: "c".repeat(LIMITS.content + 1),
+      content: "c",
     });
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.fieldErrors.name).toMatch(/80/);
       expect(r.fieldErrors.division).toMatch(/80/);
-      expect(r.fieldErrors.content).toMatch(/5000/);
     }
   });
 
-  it("allows content of exactly the limit", () => {
-    expect(validateMessage({ ...valid, content: "c".repeat(LIMITS.content) }).ok).toBe(true);
+  it("has no length limit on content", () => {
+    expect(validateMessage({ ...valid, content: "c".repeat(50_000) }).ok).toBe(true);
   });
 
   const upload = "/media/uploads/messages/0b6f3c1e-7d2a-4c8e-9a51-3f2d8e6b1a01.webp";

@@ -116,7 +116,7 @@ The form SHALL collect `name`, `division`, `content` (markdown), and optional im
 - **THEN** the new note is shown
 
 ### Requirement: Submitted messages are validated
-The system SHALL validate submissions on the server (and MAY also validate in the browser). `name`, `division`, and `content` are required after trimming. `name` and `division` SHALL be at most 80 characters, `content` at most 5000 characters, and each image caption at most 200 characters. A message SHALL have at most 5 images, and each image SHALL be an absolute `http` or `https` URL or an image uploaded through the site.
+The system SHALL validate submissions on the server (and MAY also validate in the browser). `name`, `division`, and `content` are required after trimming. `name` and `division` SHALL be at most 80 characters, and each image caption at most 200 characters. `content` SHALL have no length limit. A message SHALL have at most 5 images, and each image SHALL be an absolute `http` or `https` URL or an image uploaded through the site.
 
 #### Scenario: Missing required field
 - **WHEN** a visitor submits with an empty content field
@@ -127,7 +127,7 @@ The system SHALL validate submissions on the server (and MAY also validate in th
 - **THEN** nothing is stored and that image shows an error
 
 #### Scenario: Too long
-- **WHEN** content exceeds 5000 characters or a caption exceeds 200 characters
+- **WHEN** a caption exceeds 200 characters
 - **THEN** nothing is stored and a length error is shown on the field concerned
 
 #### Scenario: Too many images

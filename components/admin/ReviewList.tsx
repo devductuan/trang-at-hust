@@ -261,7 +261,7 @@ function ReviewCard({
           {field(
             "content",
             "Lời nhắn",
-            <textarea {...a11y("content")} rows={8} maxLength={LIMITS.content} defaultValue={m.content} />,
+            <textarea {...a11y("content")} rows={8} defaultValue={m.content} />,
           )}
           <ImageListField
             id={m.id}
